@@ -2,14 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft, Download, CheckCircle2, ZoomIn, ZoomOut,
-  Grid, Layers, AlertTriangle, Star, Compass,
-  Eye, Type, Focus, TrendingUp, MessageSquare, PenLine, Wand2,
+  Grid, Layers, AlertTriangle, Star,
+  Eye, Type, Focus, MessageSquare, PenLine, Wand2,
   Copy, LayoutTemplate, Sparkles, Upload, Loader2, AlertCircle,
 } from 'lucide-react'
-import {
-  RadarChart, Radar, PolarGrid, PolarAngleAxis,
-  ResponsiveContainer, Tooltip as RechartsTip, Legend,
-} from 'recharts'
 import toast from 'react-hot-toast'
 import Breadcrumb from '../../components/layout/Breadcrumb'
 import Badge from '../../components/ui/Badge'
@@ -62,61 +58,29 @@ function IconBtn({ onClick, active, children, title: tip }) {
   )
 }
 
-// ── Creative Preview image + SVG overlay ──────────────────────────────────────
-function CreativePreview() {
+// ── Creative Preview image — shows uploaded image ─────────────────────────────
+function CreativePreview({ imageUrl }) {
   const [zoom,        setZoom]        = useState(100)
-  const [showOverlay, setShowOverlay] = useState(true)
   const [showGrid,    setShowGrid]    = useState(false)
 
   return (
     <div className="space-y-3">
-      {/* File meta */}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-        <span className="font-mono font-medium text-text-primary">image_20250507_104512.jpg</span>
-        <span className="text-text-tertiary">·</span>
-        <span>1080 × 1350</span>
-        <span className="text-text-tertiary">·</span>
-        <a href="#" className="font-medium text-primary-600 hover:underline">View Original</a>
-      </div>
-
-      {/* Image with overlay */}
+      {/* Image */}
       <div
         className="relative overflow-hidden rounded-lg bg-gray-100"
         style={{ aspectRatio: '4/5' }}
       >
-        <img
-          src="https://placehold.co/540x675/ddd6fe/6366f1?text=Creative+Preview"
-          alt="Creative Preview"
-          className="h-full w-full object-cover transition-transform duration-200"
-          style={{ transform: `scale(${zoom / 100})` }}
-        />
-
-        {/* Numbered region markers */}
-        {showOverlay && (
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-          >
-            {MARKERS.map((m) => (
-              <g key={m.id}>
-                <rect
-                  x={m.x} y={m.y} width={m.w} height={m.h}
-                  fill="none" stroke="#6366F1" strokeWidth="0.7"
-                  strokeDasharray="2.5 1.2" rx="1"
-                />
-                <circle cx={m.x + 4} cy={m.y + 4} r="4" fill="#6366F1" />
-                <text
-                  x={m.x + 4} y={m.y + 4.9}
-                  textAnchor="middle" dominantBaseline="middle"
-                  fill="white" fontSize="3.2" fontWeight="700"
-                  style={{ fontFamily: 'system-ui' }}
-                >
-                  {m.id}
-                </text>
-              </g>
-            ))}
-          </svg>
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt="Creative Preview"
+            className="h-full w-full object-contain transition-transform duration-200"
+            style={{ transform: `scale(${zoom / 100})` }}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-text-tertiary">
+            <span className="text-xs">No image</span>
+          </div>
         )}
 
         {/* Grid overlay */}
@@ -167,9 +131,6 @@ function CreativePreview() {
         </button>
 
         <div className="mx-1.5 h-4 w-px bg-border-default" />
-        <IconBtn active={showOverlay} onClick={() => setShowOverlay((o) => !o)} tip="Toggle overlay markers">
-          <Layers size={12} /> Overlay
-        </IconBtn>
         <IconBtn active={showGrid} onClick={() => setShowGrid((g) => !g)} tip="Toggle grid">
           <Grid size={12} /> Grid
         </IconBtn>
@@ -249,12 +210,9 @@ function AISuggestionCard({ item }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <p className="text-xs font-semibold leading-snug text-text-primary">{item.title}</p>
-          <div className="flex flex-shrink-0 items-center gap-1.5">
-            <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold ring-1 whitespace-nowrap', meta.pill)}>
-              {meta.label}
-            </span>
-            <img src={item.thumb} alt="" className="h-8 w-8 flex-shrink-0 rounded object-cover" />
-          </div>
+          <span className={cn('inline-flex flex-shrink-0 items-center rounded-full px-2 py-0.5 text-[9px] font-semibold ring-1 whitespace-nowrap', meta.pill)}>
+            {meta.label}
+          </span>
         </div>
         <p className="mt-0.5 text-[11px] leading-relaxed text-text-secondary">{item.desc}</p>
       </div>
@@ -263,14 +221,14 @@ function AISuggestionCard({ item }) {
 }
 
 // ── Sticky bottom action bar ──────────────────────────────────────────────────
-function BottomActionBar() {
+function BottomActionBar({ onApprove, onRequestRevision }) {
   const { sidebarCollapsed } = useUIStore()
 
   const actions = [
     {
       variant: 'outline', icon: PenLine,       label: 'Request Revision',
       sub: 'Send back to designer',             cls: 'border-danger-300 text-danger-600 hover:bg-danger-50',
-      onClick: () => toast.success('Revision requested'),
+      onClick: onRequestRevision,
     },
     {
       variant: 'outline', icon: Wand2,          label: 'Auto-Fix Suggestions',
@@ -290,7 +248,7 @@ function BottomActionBar() {
     {
       variant: 'success', icon: CheckCircle2,    label: 'Approve for Publishing',
       sub: 'Send to campaign setup',             cls: '',
-      onClick: () => toast.success('Approved for publishing!'),
+      onClick: onApprove,
     },
   ]
 
@@ -529,14 +487,18 @@ export default function CreativeReviewPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold text-text-primary">Creative Review &amp; QA</h1>
-          <Badge color="blue">Reviewing</Badge>
+          <Badge color={verdict === 'approve' ? 'green' : verdict === 'reject' ? 'red' : 'blue'}>
+            {verdict === 'approve' ? 'Approved' : verdict === 'reject' ? 'Needs Rework' : 'Reviewed'}
+          </Badge>
+          {review?.status === 'approved' && <Badge color="green">Published</Badge>}
+          {review?.status === 'needs_changes' && <Badge color="amber">Revision Requested</Badge>}
         </div>
         <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" icon={ArrowLeft} to="/review">Back to Queue</Button>
+          <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => { setMode('upload'); setReview(null); setReviewId(null); setSelectedFile(null); setPreviewUrl(null) }}>New Review</Button>
           <Button variant="outline" size="sm" icon={Download} onClick={() => toast.success('Report downloading…')}>
             Download Report
           </Button>
-          <Button variant="success" size="sm" icon={CheckCircle2} onClick={() => toast.success('Approved for publishing!')}>
+          <Button variant="success" size="sm" icon={CheckCircle2} onClick={handleApprove}>
             Approve for Publishing
           </Button>
         </div>
@@ -550,7 +512,7 @@ export default function CreativeReviewPage() {
 
           {/* Creative Preview */}
           <Card title="Creative Preview">
-            <CreativePreview />
+            <CreativePreview imageUrl={imageUrl} />
           </Card>
 
           {/* Creative Variants */}
@@ -581,10 +543,10 @@ export default function CreativeReviewPage() {
           <Card title="AI Analysis Score">
             {/* Gauge + summary */}
             <div className="flex flex-col items-center gap-3 pb-4">
-              <AnalysisGauge score={78} />
+              <AnalysisGauge score={overall_score} />
               <div className="text-center">
                 <p className="text-sm text-text-secondary leading-relaxed max-w-xs mx-auto">
-                  This creative is performing above average but has room for improvement.
+                  {result.strategic_insight || (verdict === 'approve' ? 'This creative is ready for publishing.' : verdict === 'reject' ? 'This creative needs significant rework.' : 'This creative has room for improvement.')}
                 </p>
                 <a href="#suggestions" className="mt-2 inline-block text-xs font-medium text-primary-600 hover:underline">
                   See full analysis ↓
@@ -601,57 +563,25 @@ export default function CreativeReviewPage() {
           </Card>
 
           {/* Competitor Similarity */}
+          {similarity != null && (
           <Card title="Competitor Similarity">
-            <ResponsiveContainer width="100%" height={220}>
-              <RadarChart data={RADAR_DATA} margin={{ top: 4, right: 24, bottom: 4, left: 24 }}>
-                <PolarGrid stroke="#E2E8F0" />
-                <PolarAngleAxis
-                  dataKey="axis"
-                  tick={{ fontSize: 10, fill: '#94A3B8' }}
-                />
-                <Radar
-                  name="This Creative"
-                  dataKey="mine"
-                  stroke="#6366F1"
-                  fill="#6366F1"
-                  fillOpacity={0.25}
-                  strokeWidth={2}
-                />
-                <Radar
-                  name="Market Avg"
-                  dataKey="avg"
-                  stroke="#94A3B8"
-                  fill="#94A3B8"
-                  fillOpacity={0.08}
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                />
-                <RechartsTip
-                  contentStyle={{ fontSize: 11, padding: '4px 8px', borderRadius: 6, border: '1px solid #E2E8F0' }}
-                />
-                <Legend
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: 10, paddingTop: 4 }}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-
             {/* Similarity score bar */}
-            <div className="mt-2 space-y-2 border-t border-border-default pt-3">
+            <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-text-primary">Similarity Score</span>
-                <span className="text-xl font-bold text-text-primary">42%</span>
+                <span className="text-xl font-bold text-text-primary">{similarity}%</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-gray-100">
-                <div className="h-full w-[42%] rounded-full bg-amber-400" />
+                <div className="h-full rounded-full bg-amber-400" style={{ width: `${similarity}%` }} />
               </div>
               <p className="text-[11px] leading-relaxed text-text-secondary">
-                This creative is moderately similar to ads in cluster{' '}
-                <a href="#" className="font-semibold text-primary-600 hover:underline">#12</a>.
-                Consider differentiating the visual style.
+                {similarity >= 70 ? 'This creative is very similar to existing competitor ads. Consider differentiating more.' :
+                 similarity >= 40 ? 'Moderately similar to competitor ads. Good balance of familiarity and differentiation.' :
+                 'This creative stands out from competitors. Strong differentiation.'}
               </p>
             </div>
           </Card>
+          )}
         </div>
 
         {/* ── RIGHT col ───────────────────────────────────────────────────── */}
@@ -660,7 +590,7 @@ export default function CreativeReviewPage() {
           {/* AI Suggestions */}
           <Card
             title="AI Suggestions"
-            headerRight={<Badge color="gray">7 Suggestions</Badge>}
+            headerRight={<Badge color="gray">{SUGGESTIONS.length} Suggestion{SUGGESTIONS.length !== 1 ? 's' : ''}</Badge>}
           >
             <div className="space-y-2.5">
               {SUGGESTIONS.map((item) => (
@@ -670,6 +600,7 @@ export default function CreativeReviewPage() {
           </Card>
 
           {/* AI Strategic Insight */}
+          {result.strategic_insight && (
           <Card title="AI Strategic Insight">
             <div
               className="rounded-lg p-4"
@@ -680,27 +611,17 @@ export default function CreativeReviewPage() {
                   <Sparkles size={13} className="text-white" />
                 </div>
                 <p className="text-[12.5px] leading-relaxed text-text-secondary">
-                  <span className="rounded bg-yellow-100 px-1 font-semibold text-yellow-800">
-                    Speed + Quality messaging
-                  </span>{' '}
-                  is trending with 32% growth this week. UGC style creatives for this angle show{' '}
-                  <span className="rounded bg-yellow-100 px-1 font-semibold text-yellow-800">
-                    18% higher CTR
-                  </span>.
-                  Consider testing a{' '}
-                  <span className="rounded bg-yellow-100 px-1 font-semibold text-yellow-800">
-                    bundle offer with urgency
-                  </span>{' '}
-                  messaging to capture the current demand window before saturation increases.
+                  {result.strategic_insight}
                 </p>
               </div>
             </div>
           </Card>
+          )}
         </div>
       </div>
 
       {/* Sticky bottom action bar */}
-      <BottomActionBar />
+      <BottomActionBar onApprove={handleApprove} onRequestRevision={handleRequestRevision} />
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   Share2, Bookmark, Sparkles, TrendingUp, TrendingDown, Minus,
-  AlertTriangle, Target, Rocket, Flame, Lightbulb, Play,
+  AlertTriangle, Target, Rocket, Flame, Lightbulb,
   GitCompare, Send, TriangleAlert, ChevronRight, Loader2, AlertCircle,
 } from 'lucide-react'
 import {
@@ -198,24 +198,7 @@ function RecommendationCard({ rec }) {
         </span>
       </div>
 
-      {/* Thumbnail */}
-      <div className="relative hidden h-[90px] w-[110px] flex-shrink-0 overflow-hidden rounded-lg sm:block">
-        <img src={rec.thumbnail} alt="" className="h-full w-full object-cover" />
-        {rec.isVideo && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow">
-              <Play size={12} className="ml-0.5 fill-primary-600 text-primary-600" />
-            </div>
-          </div>
-        )}
-        {rec.isVideo && rec.duration && (
-          <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">
-            {rec.duration}
-          </span>
-        )}
-      </div>
-
-      {/* Right: details */}
+      {/* Right: details (no thumbnail — directions are text concepts) */}
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-semibold leading-snug text-text-primary">{rec.title}</h3>
         <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">{rec.brief}</p>
@@ -356,9 +339,17 @@ export default function RecommendationsPage() {
     id: i + 1, comp: r.competitor, img: r.thumbnail_url, hookType: r.hook_type, angle: r.angle, days: r.days_running,
   }))
 
-  const AVOID = generation?.result?.avoid?.map((a, i) => ({
-    id: i + 1, label: typeof a === 'string' ? a.split(' — ')[0] || a : a, reason: typeof a === 'string' ? a : '',
-  })) || []
+  const AVOID = generation?.result?.avoid?.map((a, i) => {
+    // Handle both old string format and new object format
+    if (typeof a === 'object' && a.title) {
+      return { id: i + 1, label: a.title, reason: a.reason || '' }
+    }
+    // Legacy string format: "title — reason"
+    const parts = typeof a === 'string' ? a.split(' — ') : [String(a)]
+    const label = parts[0] || ''
+    const reason = parts.length > 1 ? parts[1] : ''
+    return { id: i + 1, label, reason }
+  }) || []
 
   const handleGenerate = async () => {
     setGenerating(true)
@@ -416,7 +407,7 @@ export default function RecommendationsPage() {
         <RecoKPICard
           title="Trending Angles"
           value={context?.trending_angles?.length || 0}
-          note={context?.trending_angles?.length > 0 ? `Growing in last 7d` : 'No clear trends'}
+          note={context?.trending_angles?.length > 0 ? `Growing in last 7d` : 'No new scrapes in last 7d'}
           noteColor={context?.trending_angles?.length > 0 ? "text-success-600" : "text-text-tertiary"}
           icon={TrendingUp}
           iconBg="bg-green-50"
@@ -461,8 +452,8 @@ export default function RecommendationsPage() {
         <RecoKPICard
           title="Recent New Ads (7d)"
           value={context?.recent_ads_7d || 0}
-          note="Competitor activity"
-          noteColor="text-red-600"
+          note={context?.recent_ads_7d > 0 ? 'Competitor activity' : 'No new scrapes in last 7d'}
+          noteColor={context?.recent_ads_7d > 0 ? "text-red-600" : "text-text-tertiary"}
           icon={Flame}
           iconBg="bg-red-50"
           iconColor="text-red-500"
@@ -579,7 +570,9 @@ export default function RecommendationsPage() {
                   <TriangleAlert size={14} className="mt-0.5 flex-shrink-0 text-danger-500" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-text-primary">{item.label}</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-text-secondary">{item.reason}</p>
+                    {item.reason && item.reason !== item.label && (
+                      <p className="mt-0.5 text-[11px] leading-snug text-text-secondary">{item.reason}</p>
+                    )}
                   </div>
                 </div>
               ))}

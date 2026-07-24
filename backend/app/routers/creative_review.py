@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import get_db
+from app.database import get_db, AsyncSessionLocal
 from app.dependencies import get_current_user
 from app.models.user import User
 from app.models.ad import Ad
@@ -153,7 +153,6 @@ async def _run_review(review_id: str, db: AsyncSession):
             rows = (await session.execute(winners_stmt)).all()
 
         from collections import Counter
-        from app.database import AsyncSessionLocal
 
         hook_counter = Counter(a.hook_type for _, a in rows if a.hook_type)
         angle_counter = Counter(a.angle for _, a in rows if a.angle)

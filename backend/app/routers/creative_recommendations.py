@@ -25,6 +25,7 @@ from app.models.ad_analysis import AdAnalysis
 from app.models.competitor import Competitor
 from app.config import settings
 from app.services.ai_client import chat_completion, get_model_name
+from app.services.scheduler_service import get_schedule_status
 
 router = APIRouter(prefix="/creative-recommendations", tags=["creative-recommendations"])
 logger = logging.getLogger(__name__)
@@ -120,29 +121,40 @@ async def get_market_context(
         if len(comp_by_angle.get(angle, set())) <= total_competitors * 0.3
     ]
 
-    # ── Reference competitor ads (real long-running winners with thumbnails) ──
+    # ── Reference competitor ads (deduplicated by competitor_id — max 1 per competitor) ──
     ref_ads_stmt = (
         select(Ad, AdAnalysis, Competitor.name)
         .join(AdAnalysis, Ad.id == AdAnalysis.ad_id)
         .join(Competitor, Ad.competitor_id == Competitor.id)
         .where(Competitor.is_own_brand == False, Ad.days_running >= 60, Ad.status != "removed")
         .order_by(Ad.days_running.desc())
-        .limit(6)
+        .limit(50)  # fetch more, then dedupe by competitor
     )
     ref_rows = (await db.execute(ref_ads_stmt)).all()
-    reference_ads = [
-        {
+    seen_competitors = set()
+    reference_ads = []
+    for ad, a, name in ref_rows:
+        if not (ad.screenshot_url or ad.media_url):
+            continue
+        if ad.competitor_id in seen_competitors:
+            continue
+        seen_competitors.add(ad.competitor_id)
+        reference_ads.append({
             "id": str(ad.id),
             "competitor": name,
+            "competitor_id": str(ad.competitor_id),
             "headline": ad.headline or ad.hook,
             "hook_type": a.hook_type,
             "angle": a.angle,
             "days_running": ad.days_running,
             "thumbnail_url": ad.screenshot_url or ad.media_url,
             "is_video": ad.is_video,
-        }
-        for ad, a, name in ref_rows if (ad.screenshot_url or ad.media_url)
-    ]
+        })
+        if len(reference_ads) >= 6:
+            break
+
+    # Scheduler status (for "last run" info)
+    scheduler = get_schedule_status()
 
     return {
         "has_data": True,
@@ -167,6 +179,13 @@ async def get_market_context(
             "underserved_angles": len(underserved),
             "total_winners": len(winners),
             "recent_new_ads": len(recent_ads),
+        },
+        "scheduler": {
+            "enabled": scheduler.get("enabled"),
+            "last_run": scheduler.get("last_run"),
+            "today_ran": scheduler.get("today_ran"),
+            "next_run": scheduler.get("next_run"),
+            "schedule_time": scheduler.get("schedule_time"),
         },
     }
 
@@ -224,6 +243,7 @@ async def _run_generation(run_id: str, context: dict):
         offers_str = ", ".join(f"{o['type']} (weight {o['score']})" for o in wp["offers"][:5])
         trending = ", ".join(f"{t['type']} (+{t['delta']}%)" for t in context.get("trending_angles", [])[:3])
         underserved = ", ".join(f"{u['type']}" for u in context.get("underserved_angles", [])[:3])
+        saturated = ", ".join(f"{s['type']} ({s['saturation_pct']}%)" for s in context.get("saturated_angles", [])[:3])
 
         prompt = f"""You are a direct-response advertising strategist for Decoinks (DTF transfers, custom printing).
 
@@ -237,6 +257,7 @@ WINNING PATTERNS (weighted by days running — higher = more proven):
 
 TRENDING (growing in last 7 days): {trending or 'None detected'}
 UNDERSERVED (proven winners but few competitors use): {underserved or 'None detected'}
+SATURATED (60%+ competitor adoption — avoid): {saturated or 'None'}
 
 TASK: Generate exactly 5 creative directions for Decoinks ads. Return ONLY valid JSON:
 {{
@@ -244,27 +265,35 @@ TASK: Generate exactly 5 creative directions for Decoinks ads. Return ONLY valid
     {{
       "headline": "short concept title",
       "hook_type": "Pain|Benefit|Curiosity|Urgency|Trust|How To|Social Proof",
-      "hook_rationale": "why this hook based on the data above",
+      "hook_rationale": "1 sentence citing a concrete number from the data (e.g. 'Benefit hooks have 32,555 total weight among winners')",
       "angle": "Price|Quality|Speed|Convenience|Innovation|Trust",
-      "angle_rationale": "why this angle",
+      "angle_rationale": "1 sentence citing a concrete number from the data",
       "offer": "Discount|Free Shipping|Bundle|BOGO|None",
-      "offer_rationale": "why this offer or why none",
+      "offer_rationale": "1 sentence citing a number or explaining why none fits",
       "format": "video|image|carousel",
-      "format_rationale": "why this format",
+      "format_rationale": "why this format based on the dominant format data",
       "target_audience": "described segment",
       "cta": "suggested CTA text",
       "example_hooks": ["original hook line 1", "original hook line 2", "original hook line 3"],
       "ai_score": 75,
-      "score_justification": "why this confidence level"
+      "score_justification": "why this confidence level, citing data"
     }}
   ],
-  "strategic_summary": "2-3 sentence market analysis",
-  "avoid": ["angle/hook to avoid and why", "another to avoid"]
+  "strategic_summary": "2-3 sentence market analysis citing at least 2 numbers from the data",
+  "avoid": [
+    {{
+      "title": "short 2-4 word label (e.g. 'Discount-Only Hooks')",
+      "reason": "specific data-grounded explanation different from the title (e.g. 'Used by 60%+ competitors — market saturated, no differentiation')"
+    }}
+  ]
 }}
 
-RULES:
+CRITICAL RULES:
+- Every rationale MUST cite at least one concrete number from the market data above.
+- hook_type + angle + offer must be internally consistent within each direction. If a hook is ranked as saturated, do NOT use it unless you justify the pairing.
 - Example hooks must be ORIGINAL. Do not copy competitor ad text.
 - ai_score is YOUR confidence this direction will resonate (not a performance guarantee).
+- In the "avoid" array, "title" must be a SHORT label (2-4 words) and "reason" must be a DIFFERENT sentence explaining WHY with specific data. NEVER repeat the title as the reason.
 - Base everything on the data provided. Do not fabricate metrics."""
 
         raw = await chat_completion(
