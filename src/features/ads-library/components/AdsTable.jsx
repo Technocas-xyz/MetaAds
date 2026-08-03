@@ -107,21 +107,52 @@ function ActionsMenu({ ad, onPreview }) {
 
 // ── Thumbnail ──────────────────────────────────────────────────────────────────
 function Thumbnail({ ad, onClick }) {
+  // Fallback chain: screenshot_url → media_url → video_poster_url → placeholder
+  const sources = []
+  if (!ad.image_permanently_lost) {
+    if (ad.screenshot_url) sources.push(ad.screenshot_url)
+    if (ad.media_url) sources.push(ad.media_url)
+    if (ad.video_poster_url) sources.push(ad.video_poster_url)
+  }
+
+  const [srcIndex, setSrcIndex] = useState(0)
+  const currentSrc = sources[srcIndex] || null
+  const showImage = currentSrc && srcIndex >= 0
+
+  const handleError = () => {
+    if (srcIndex < sources.length - 1) setSrcIndex(srcIndex + 1)
+    else setSrcIndex(-1)
+  }
+
   return (
     <button
       onClick={onClick}
       className="relative h-20 w-16 flex-shrink-0 overflow-hidden rounded-md border border-border-default bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     >
-      <img
-        src={ad.media_url}
-        alt={ad.headline}
-        className="h-full w-full object-cover"
-        loading="lazy"
-      />
-      {ad.is_video && (
+      {showImage ? (
+        <img
+          src={currentSrc}
+          alt={ad.headline}
+          className="h-full w-full object-cover"
+          loading="lazy"
+          onError={handleError}
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+          <span className="line-clamp-3 px-1 text-center text-[7px] font-medium leading-tight text-gray-400">
+            {ad.headline || 'No image'}
+          </span>
+        </div>
+      )}
+      {ad.is_video && showImage && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/30">
           <Play size={14} className="fill-white text-white" />
         </div>
+      )}
+      {(ad.removed_at || ad.status === 'removed') && (
+        <span className="absolute right-0.5 top-0.5 rounded-full bg-gray-600/80 px-1 py-0.5 text-[7px] font-semibold text-white">
+          Inactive
+        </span>
       )}
     </button>
   )

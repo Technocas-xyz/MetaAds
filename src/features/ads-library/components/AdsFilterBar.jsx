@@ -1,5 +1,6 @@
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import DateRangePicker from '../../../components/ui/DateRangePicker'
+import ActivityFilter from '../../../components/ui/ActivityFilter'
 import Button from '../../../components/ui/Button'
 import { HOOK_TYPES, ANGLES, OFFER_TYPES } from '../../../lib/constants'
 import { cn } from '../../../lib/utils'
@@ -64,6 +65,14 @@ export default function AdsFilterBar({
             </button>
           )}
         </div>
+
+        <div className="h-4 w-px bg-border-default" aria-hidden="true" />
+
+        {/* Activity toggle (Active / Removed / Both) */}
+        <ActivityFilter
+          value={filters.activity || 'active'}
+          onChange={(v) => onFilterChange('activity', v === 'active' ? '' : v)}
+        />
 
         <div className="h-4 w-px bg-border-default" aria-hidden="true" />
 

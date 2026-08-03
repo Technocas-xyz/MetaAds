@@ -121,6 +121,10 @@ class AdResponse(BaseModel):
 
     # Bookkeeping
     ad_library_id: Optional[str] = None
+    screenshot_url: Optional[str] = None
+    video_poster_url: Optional[str] = None
+    image_permanently_lost: bool = False
+    removed_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

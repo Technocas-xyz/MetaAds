@@ -81,6 +81,7 @@ class Ad(TimestampedBase):
     variants: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     embedding_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    image_permanently_lost: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
 
     competitor = relationship("Competitor", back_populates="ads")
     analysis = relationship(

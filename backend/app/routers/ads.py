@@ -113,6 +113,10 @@ def _ad_to_response(ad: Ad) -> AdResponse:
         analysis=analysis_block,
         evidence=None,
         ad_library_id=ad.ad_library_id,
+        screenshot_url=ad.screenshot_url,
+        video_poster_url=ad.video_poster_url,
+        image_permanently_lost=ad.image_permanently_lost,
+        removed_at=ad.removed_at,
         created_at=ad.created_at,
         updated_at=ad.updated_at,
     )
@@ -185,6 +189,7 @@ async def list_ads(
     competitor_id: Optional[UUID] = None,
     competitor: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
+    activity: Optional[str] = Query(None, description="active|removed|both"),
     min_confidence: Optional[float] = Query(None, ge=0.0, le=100.0),
     hook_type: Optional[str] = Query(None),
     angle: Optional[str] = Query(None),
@@ -204,6 +209,13 @@ async def list_ads(
     )
 
     # --- Filters ---
+    # Activity filter (active/removed/both)
+    if activity == "active" or activity is None:
+        stmt = stmt.where(Ad.removed_at.is_(None), Ad.status != "removed")
+    elif activity == "removed":
+        stmt = stmt.where((Ad.removed_at.isnot(None)) | (Ad.status == "removed"))
+    # "both" — no filter applied
+
     if platform:
         stmt = stmt.where(Ad.platform == platform)
     if competitor_id:

@@ -28,6 +28,7 @@ function paramsToFilters(sp) {
     format:     sp.get('format')     ?? '',
     dateRange:  sp.get('dateRange')  ?? '',
     search:     sp.get('search')     ?? '',
+    activity:   sp.get('activity')   ?? '',
   }
 }
 
