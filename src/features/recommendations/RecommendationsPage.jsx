@@ -13,6 +13,7 @@ import Breadcrumb from '../../components/layout/Breadcrumb'
 import Badge from '../../components/ui/Badge'
 import Button from '../../components/ui/Button'
 import HookTypeBadge from '../../components/ui/HookTypeBadge'
+import AdImage from '../../components/ui/AdImage'
 import useUIStore from '../../store/useUIStore'
 import { cn } from '../../lib/utils'
 import { getMarketContext, generateDirections, getGenerationResult, getCachedGeneration } from '../../api/creativeRecommendations'
@@ -541,11 +542,7 @@ export default function RecommendationsPage() {
               {REF_ADS.map((ad) => (
                 <div key={ad.id} className="group cursor-pointer">
                   <div className="overflow-hidden rounded-lg border border-border-default">
-                    <img
-                      src={ad.img}
-                      alt={ad.comp}
-                      className="aspect-[4/3] w-full object-cover transition-transform group-hover:scale-105"
-                    />
+                    <AdImage ad={{screenshot_url: ad.img, headline: ad.comp}} size="lg" className="aspect-[4/3]" showPlayOverlay={false} />
                   </div>
                   <p className="mt-1 truncate text-center text-[10px] font-medium text-text-secondary">
                     {ad.comp}

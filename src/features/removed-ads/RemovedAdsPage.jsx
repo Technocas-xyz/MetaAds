@@ -12,6 +12,7 @@ import { getRemovedAdsStats, listRemovedAds } from '../../api/removedAds'
 import { useCompetitors } from '../../hooks/queries/useCompetitors'
 import { HOOK_TYPES, ANGLES, OFFER_TYPES } from '../../lib/constants'
 import { cn } from '../../lib/utils'
+import AdImage from '../../components/ui/AdImage'
 
 const SORT_OPTIONS = [
   { value: '-removed_at', label: 'Most Recently Removed' },
@@ -192,9 +193,7 @@ export default function RemovedAdsPage() {
                   {ads.map((ad) => (
                     <tr key={ad.id} className="hover:bg-gray-50/60 transition-colors">
                       <td className="px-4 py-3">
-                        {(ad.screenshot_url || ad.media_url) ? (
-                          <img src={ad.screenshot_url || ad.media_url} alt="" className="h-10 w-10 rounded object-cover border border-border-default" onError={(e) => { e.target.style.display = 'none' }} />
-                        ) : <div className="h-10 w-10 rounded bg-gray-100" />}
+                        <AdImage ad={ad} size="xs" />
                       </td>
                       <td className="px-4 py-3">
                         <span className="text-xs font-medium text-text-primary">{ad.competitor_name}</span>

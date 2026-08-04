@@ -1,40 +1,12 @@
-import { useState } from 'react'
-import { ExternalLink, Play, Image, Sparkles, Globe, DollarSign } from 'lucide-react'
+import { ExternalLink, Sparkles, Globe } from 'lucide-react'
 import Badge from '../../../components/ui/Badge'
 import EstSpend from '../../../components/ui/EstSpend'
-
-/**
- * Get the best available image URL for an ad, with fallback chain.
- */
-function getVisualSources(ad) {
-  const sources = []
-  if (ad.screenshot_url) sources.push(ad.screenshot_url)
-  if (ad.media_url) sources.push(ad.media_url)
-  if (ad.video_poster_url) sources.push(ad.video_poster_url)
-  return sources
-}
+import AdImage from '../../../components/ui/AdImage'
 
 export default function AdCard({ ad, onAnalyze }) {
   const isNew = ad.days_running <= 7 && ad.days_running > 0
   const isLongRunning = ad.days_running >= 90
   const hasAnalysis = !!(ad.hook_type || ad.angle || ad.offer)
-
-  // Image fallback: try each source in priority order
-  const sources = getVisualSources(ad)
-  const [srcIndex, setSrcIndex] = useState(0)
-  const currentSrc = sources[srcIndex] || null
-
-  const handleImageError = () => {
-    // Try next fallback
-    if (srcIndex < sources.length - 1) {
-      setSrcIndex(srcIndex + 1)
-    } else {
-      // All failed — hide image (will show placeholder)
-      setSrcIndex(-1)
-    }
-  }
-
-  const showImage = currentSrc && srcIndex >= 0
 
   return (
     <div className="flex flex-col rounded-lg border border-border-default bg-white text-[11px] shadow-sm transition-shadow hover:shadow-md">
@@ -71,32 +43,8 @@ export default function AdCard({ ad, onAnalyze }) {
         </div>
       )}
 
-      {/* Creative — shows image with play overlay for video, or placeholder if nothing */}
-      <div className="relative max-h-[240px] overflow-hidden bg-gray-50">
-        {showImage ? (
-          <>
-            <img
-              src={currentSrc}
-              alt=""
-              className="h-full max-h-[240px] w-full object-cover"
-              loading="lazy"
-              onError={handleImageError}
-            />
-            {/* Play button overlay for video ads */}
-            {ad.is_video && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-black/50 backdrop-blur-sm">
-                  <Play size={18} className="text-white" fill="white" />
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="flex h-24 items-center justify-center">
-            <Image size={20} className="text-gray-300" />
-          </div>
-        )}
-      </div>
+      {/* Creative */}
+      <AdImage ad={ad} size="lg" className="max-h-[240px]" />
 
       {/* CTA row */}
       {ad.cta && (

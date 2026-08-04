@@ -19,6 +19,8 @@ import ConfidenceBadge from '../../components/ui/ConfidenceBadge'
 import HookTypeBadge from '../../components/ui/HookTypeBadge'
 import DateRangePicker from '../../components/ui/DateRangePicker'
 import KPICard from '../../components/ui/KPICard'
+import AdImage from '../../components/ui/AdImage'
+import ActivityFilter from '../../components/ui/ActivityFilter'
 import MarketOverview from './components/MarketOverview'
 import CompetitorBreakdown from './components/CompetitorBreakdown'
 import {
@@ -367,7 +369,7 @@ function MobileAdCard({ ad }) {
   return (
     <div className="rounded-card border border-border-default bg-white p-4 shadow-card">
       <div className="flex gap-3">
-        <img src={ad.media_url} alt={ad.headline} className="h-16 w-12 flex-shrink-0 rounded-md object-cover border border-border-default" />
+        <AdImage ad={ad} size="md" className="h-16 w-12" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -424,15 +426,25 @@ const PER_PAGE = 5
 
 function WinningAdsTable({ data, isLoading }) {
   const [page, setPage] = useState(1)
-  const paged = data?.slice((page - 1) * PER_PAGE, page * PER_PAGE) ?? []
+  const [activity, setActivity] = useState('active')
+
+  const filtered = data?.filter((ad) => {
+    if (activity === 'active') return !ad.removed_at && ad.status !== 'removed'
+    if (activity === 'removed') return ad.removed_at || ad.status === 'removed'
+    return true // 'both'
+  }) ?? []
+  const paged = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
 
   return (
     <Card
       title="Top Winning Ads"
       rightSlot={
-        <Link to="/ads" className="flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline">
-          View All <ArrowRight size={12} />
-        </Link>
+        <div className="flex items-center gap-3">
+          <ActivityFilter value={activity} onChange={(v) => { setActivity(v); setPage(1) }} />
+          <Link to="/ads" className="flex items-center gap-1 text-xs font-medium text-primary-600 hover:underline">
+            View All <ArrowRight size={12} />
+          </Link>
+        </div>
       }
     >
       {/* Desktop table */}
@@ -467,9 +479,7 @@ function WinningAdsTable({ data, isLoading }) {
                       <span className="text-xs font-semibold text-text-tertiary">#{ad.rank}</span>
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="relative h-14 w-10 overflow-hidden rounded-md border border-border-default bg-gray-50">
-                        <img src={ad.media_url} alt={ad.headline} className="h-full w-full object-cover" loading="lazy" />
-                      </div>
+                      <AdImage ad={ad} size="sm" />
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="max-w-[120px] truncate text-sm font-medium text-text-primary">{ad.competitor?.name}</p>
@@ -516,8 +526,8 @@ function WinningAdsTable({ data, isLoading }) {
             }
           </tbody>
         </table>
-        {!isLoading && data?.length > PER_PAGE && (
-          <Pagination page={page} perPage={PER_PAGE} total={data.length} onPage={setPage} />
+        {!isLoading && filtered.length > PER_PAGE && (
+          <Pagination page={page} perPage={PER_PAGE} total={filtered.length} onPage={setPage} />
         )}
       </div>
 
@@ -537,8 +547,8 @@ function WinningAdsTable({ data, isLoading }) {
             ))
           : paged.map((ad) => <MobileAdCard key={ad.id} ad={ad} />)
         }
-        {!isLoading && data?.length > PER_PAGE && (
-          <Pagination page={page} perPage={PER_PAGE} total={data.length} onPage={setPage} />
+        {!isLoading && filtered.length > PER_PAGE && (
+          <Pagination page={page} perPage={PER_PAGE} total={filtered.length} onPage={setPage} />
         )}
       </div>
     </Card>

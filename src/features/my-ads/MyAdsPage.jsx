@@ -18,6 +18,7 @@ import {
   getAdSuggestion, getOverallRecommendation,
 } from '../../api/myAds'
 import { cn } from '../../lib/utils'
+import AdImage from '../../components/ui/AdImage'
 
 const FILTERS = [
   { key: 'all', label: 'All Ads' },
@@ -308,11 +309,7 @@ export default function MyAdsPage() {
               <div key={ad.id} className="rounded-card border border-border-default bg-white p-4 shadow-card space-y-3">
                 {/* Image + headline */}
                 <div className="flex gap-3">
-                  {(ad.screenshot_url || ad.media_url) ? (
-                    <img src={ad.screenshot_url || ad.media_url} alt="" className="h-16 w-16 rounded object-cover border border-border-default flex-shrink-0" onError={(e) => { e.target.style.display = 'none' }} />
-                  ) : (
-                    <div className="h-16 w-16 rounded bg-gray-100 flex-shrink-0" />
-                  )}
+                  <AdImage ad={ad} size="md" />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-text-primary truncate">{ad.headline || ad.hook || '—'}</p>
                     <p className="text-[10px] text-text-secondary line-clamp-2 mt-0.5">{ad.primary_text?.slice(0, 100) || '—'}</p>

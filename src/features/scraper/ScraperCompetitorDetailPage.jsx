@@ -23,6 +23,7 @@ import toast from 'react-hot-toast'
 import AdCard from './components/AdCard'
 import AIPatternsPanel from './components/AIPatternsPanel'
 import CompetitorInsightsPanel from './components/CompetitorInsightsPanel'
+import ActivityFilter from '../../components/ui/ActivityFilter'
 
 
 const FILTERS = [
@@ -37,6 +38,7 @@ export default function ScraperCompetitorDetailPage() {
   const navigate = useNavigate()
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const [activity, setActivity] = useState('active')
   const [showPatterns, setShowPatterns] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const perPage = 20
@@ -50,6 +52,7 @@ export default function ScraperCompetitorDetailPage() {
     page,
     per_page: perPage,
     filter,
+    activity,
   })
   const triggerMutation = useTriggerScrape()
   const analyzeMutation = useAnalyzeAd()
@@ -341,20 +344,23 @@ export default function ScraperCompetitorDetailPage() {
 
       {/* Filter tabs + Patterns toggle */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1 rounded-lg border border-border-default p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              onClick={() => { setFilter(f.key); setPage(1) }}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                filter === f.key
-                  ? 'bg-primary-600 text-white'
-                  : 'text-text-secondary hover:bg-gray-100'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1 rounded-lg border border-border-default p-1">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                onClick={() => { setFilter(f.key); setPage(1) }}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  filter === f.key
+                    ? 'bg-primary-600 text-white'
+                    : 'text-text-secondary hover:bg-gray-100'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <ActivityFilter value={activity} onChange={(v) => { setActivity(v); setPage(1) }} />
         </div>
         <button
           onClick={() => setShowPatterns(!showPatterns)}
