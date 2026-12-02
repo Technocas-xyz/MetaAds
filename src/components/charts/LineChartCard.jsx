@@ -102,10 +102,10 @@ export default function LineChartCard({
               data={filteredData}
               margin={{ top: 4, right: dualAxis ? 16 : 8, bottom: 0, left: -10 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-200))" vertical={false} />
               <XAxis
                 dataKey="x"
-                tick={{ fontSize: 11, fill: '#94A3B8' }}
+                tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={xFormatter}
@@ -115,7 +115,7 @@ export default function LineChartCard({
               <YAxis
                 yAxisId="left"
                 orientation="left"
-                tick={{ fontSize: 11, fill: '#94A3B8' }}
+                tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
                 axisLine={false}
                 tickLine={false}
                 width={38}
@@ -127,7 +127,7 @@ export default function LineChartCard({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: '#94A3B8' }}
+                  tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
                   axisLine={false}
                   tickLine={false}
                   width={38}
@@ -143,7 +143,7 @@ export default function LineChartCard({
                 <Legend
                   iconType="circle"
                   iconSize={8}
-                  wrapperStyle={{ fontSize: 11, paddingTop: 8, color: '#64748B' }}
+                  wrapperStyle={{ fontSize: 11, paddingTop: 8, color: 'rgb(var(--text-secondary))' }}
                 />
               )}
 

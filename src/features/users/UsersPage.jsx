@@ -1,644 +1,537 @@
-import { useState, useMemo } from 'react'
-import { useDebounce } from '../../hooks/useDebounce'
-import * as Dialog from '@radix-ui/react-dialog'
+import { useMemo, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { useForm, Controller } from 'react-hook-form'
+import * as RadixTabs from '@radix-ui/react-tabs'
 import {
-  Plus, Search, MoreHorizontal, X,
-  Users, UserCheck, Mail, ShieldCheck,
-  Edit2, KeyRound, Ban, Trash2,
+  Plus, Search, Users, Shield, KeyRound, MoreVertical, Pencil, UserX, UserCheck,
+  Trash2, ChevronLeft, ChevronRight, X, Check, Minus,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import PageHeader from '../../components/ui/PageHeader'
-import KPICard from '../../components/ui/KPICard'
+import Breadcrumb from '../../components/layout/Breadcrumb'
 import Button from '../../components/ui/Button'
 import ConfirmDialog from '../../components/ui/ConfirmDialog'
 import { cn } from '../../lib/utils'
+import useAuthStore from '../../store/useAuthStore'
+import {
+  MODULES, ROLES, ROLE_DEFAULTS, accessSummary, effectivePermissions, roleLabel,
+} from '../../lib/access'
+import {
+  apiError, useDeleteUser, useResetUserPassword, useUpdateUser, useUsers,
+} from '../../hooks/queries/useUsers'
+import FilterDropdown from '../my-ads/components/FilterDropdown'
+import EditAccessDrawer from './components/EditAccessDrawer'
+import CreateUserDrawer from './components/CreateUserDrawer'
+import { PasswordDialog } from './components/UserDialogs'
+import { Avatar, StatusPill } from './components/userBits'
+import { ROLE_STYLE, lastActiveText } from './components/userUtils'
 
-// ── Mock data ─────────────────────────────────────────────────────────────────
+const PER_PAGE = 5
 
-const MOCK_USERS = [
-  { id: 1,  name: 'Arun Kumar',      email: 'arun@decoinks.com',        role: 'Admin',   status: 'Active',    lastActive: '2026-05-09T08:14:00Z', createdAt: '2026-04-15T00:00:00Z', avatar: 'AK', color: 'bg-primary-500' },
-  { id: 2,  name: 'Sarah Mitchell',  email: 'sarah@decoinks.com',       role: 'Manager', status: 'Active',    lastActive: '2026-05-09T07:45:00Z', createdAt: '2026-04-16T00:00:00Z', avatar: 'SM', color: 'bg-violet-500'  },
-  { id: 3,  name: 'James Torres',    email: 'james@decoinks.com',       role: 'Analyst', status: 'Active',    lastActive: '2026-05-08T16:30:00Z', createdAt: '2026-04-20T00:00:00Z', avatar: 'JT', color: 'bg-sky-500'     },
-  { id: 4,  name: 'Priya Nair',      email: 'priya@decoinks.com',       role: 'Analyst', status: 'Active',    lastActive: '2026-05-07T11:10:00Z', createdAt: '2026-04-22T00:00:00Z', avatar: 'PN', color: 'bg-pink-500'    },
-  { id: 5,  name: 'Lucas Becker',    email: 'lucas@decoinks.com',       role: 'Viewer',  status: 'Active',    lastActive: '2026-05-06T09:55:00Z', createdAt: '2026-04-28T00:00:00Z', avatar: 'LB', color: 'bg-amber-500'   },
-  { id: 6,  name: 'Chloe Dupont',    email: 'chloe@agency.io',          role: 'Manager', status: 'Invited',   lastActive: null,                   createdAt: '2026-05-01T00:00:00Z', avatar: 'CD', color: 'bg-teal-500'    },
-  { id: 7,  name: 'Marco Rossi',     email: 'marco@agency.io',          role: 'Analyst', status: 'Invited',   lastActive: null,                   createdAt: '2026-05-03T00:00:00Z', avatar: 'MR', color: 'bg-orange-500'  },
-  { id: 8,  name: 'Nina Petrov',     email: 'nina.p@decoinks.com',      role: 'Viewer',  status: 'Suspended', lastActive: '2026-04-10T14:22:00Z', createdAt: '2026-04-18T00:00:00Z', avatar: 'NP', color: 'bg-gray-400'    },
-  { id: 9,  name: 'Hassan Al-Amin',  email: 'hassan@decoinks.com',      role: 'Admin',   status: 'Active',    lastActive: '2026-05-09T06:00:00Z', createdAt: '2026-04-15T00:00:00Z', avatar: 'HA', color: 'bg-emerald-500' },
-  { id: 10, name: 'Yuki Tanaka',     email: 'yuki@decoinks.com',        role: 'Analyst', status: 'Active',    lastActive: '2026-05-08T18:05:00Z', createdAt: '2026-04-25T00:00:00Z', avatar: 'YT', color: 'bg-rose-500'    },
+const ROLE_OPTIONS = [{ value: 'all', label: 'All' }, ...ROLES.map((r) => ({ value: r.value, label: r.label }))]
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'Active', label: 'Active' },
+  { value: 'Inactive', label: 'Inactive' },
 ]
 
-const ROLES   = ['Admin', 'Manager', 'Analyst', 'Viewer']
-const STATUSES = ['Active', 'Invited', 'Suspended']
+const ITEM_CLS = 'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-text-primary outline-none hover:bg-bg-app focus:bg-bg-app'
 
-const FEATURES = [
-  'Dashboard',
-  'Ad Intelligence',
-  'AI Analysis',
-  'Campaigns',
-  'Performance',
-  'Briefs',
-  'Learning Loop',
-  'Review Queue',
-  'Settings',
-  'Users',
-]
-const ACCESS_LEVELS = ['None', 'View', 'Edit', 'Manage']
+// ── KPI card ────────────────────────────────────────────────────────────────
 
-// ── Style helpers ─────────────────────────────────────────────────────────────
-
-const ROLE_STYLE = {
-  Admin:   'bg-primary-100 text-primary-700',
-  Manager: 'bg-violet-100 text-violet-700',
-  Analyst: 'bg-sky-100 text-sky-700',
-  Viewer:  'bg-gray-100 text-gray-600',
-}
-
-const STATUS_STYLE = {
-  Active:    'bg-green-100 text-green-700',
-  Invited:   'bg-amber-100 text-amber-700',
-  Suspended: 'bg-red-100 text-red-600',
-}
-
-const INPUT = cn(
-  'h-9 w-full rounded-btn border border-border-default bg-white px-3',
-  'text-sm text-text-primary placeholder:text-text-tertiary',
-  'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500'
-)
-
-function Badge({ text, styleMap }) {
+function StatCard({ icon: Icon, value, label, title }) {
   return (
-    <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold', styleMap[text] ?? 'bg-gray-100 text-gray-600')}>
-      {text}
-    </span>
+    <div className="flex items-center gap-5 rounded-card border border-border-default bg-white p-5 shadow-card" title={title}>
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary-50">
+        <Icon size={26} className="text-primary-600" aria-hidden="true" />
+      </span>
+      <div>
+        <p className="text-[1.75rem] font-bold leading-tight text-text-primary tabular-nums">{value ?? '—'}</p>
+        <p className="text-[15px] text-text-secondary">{label}</p>
+      </div>
+    </div>
   )
 }
 
-function Avatar({ initials, color }) {
-  return (
-    <span className={cn('inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white', color)}>
-      {initials}
-    </span>
-  )
-}
+// ── Row actions ─────────────────────────────────────────────────────────────
 
-function FieldLabel({ htmlFor, children, required }) {
-  return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-text-primary">
-      {children}
-      {required && <span className="ml-0.5 text-danger-500">*</span>}
-    </label>
-  )
-}
-
-function ModalShell({ open, onOpenChange, title, description, children, maxWidth = 'max-w-lg' }) {
-  return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <Dialog.Content
-          className={cn(
-            'fixed bottom-0 left-0 right-0 z-50 w-full rounded-t-2xl',
-            'sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card',
-            'border border-border-default bg-white shadow-xl',
-            'data-[state=open]:animate-in data-[state=open]:fade-in-0',
-            'data-[state=open]:slide-in-from-bottom sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:zoom-in-95',
-            'data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
-            'data-[state=closed]:slide-out-to-bottom sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=closed]:zoom-out-95',
-            'max-h-[90vh] overflow-y-auto sm:w-full',
-            maxWidth
-          )}
-        >
-          <div className="flex items-start justify-between border-b border-border-default px-6 py-4">
-            <div>
-              <Dialog.Title className="text-base font-semibold text-text-primary">{title}</Dialog.Title>
-              {description && (
-                <Dialog.Description className="mt-0.5 text-xs text-text-secondary">{description}</Dialog.Description>
-              )}
-            </div>
-            <button
-              onClick={() => onOpenChange(false)}
-              aria-label="Close"
-              className="ml-4 shrink-0 rounded-md p-1 text-text-tertiary hover:bg-gray-100 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          {children}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  )
-}
-
-// ── Invite User Modal ─────────────────────────────────────────────────────────
-
-function InviteUserModal({ open, onOpenChange }) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
-    defaultValues: { email: '', role: 'Analyst' },
-  })
-
-  const onSubmit = (data) => {
-    toast.success(`Invite sent to ${data.email}`)
-    reset()
-    onOpenChange(false)
-  }
-
-  const handleClose = () => { reset(); onOpenChange(false) }
-
-  return (
-    <ModalShell
-      open={open}
-      onOpenChange={handleClose}
-      title="Invite User"
-      description="Send an invitation email with login instructions."
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 px-6 py-5">
-        <div>
-          <FieldLabel htmlFor="inv-email" required>Email Address</FieldLabel>
-          <input
-            id="inv-email"
-            type="email"
-            placeholder="colleague@company.com"
-            className={cn(INPUT, errors.email && 'border-danger-400 focus:ring-danger-400')}
-            {...register('email', { required: 'Email is required', pattern: { value: /\S+@\S+\.\S+/, message: 'Invalid email' } })}
-          />
-          {errors.email && <p className="mt-1 text-xs text-danger-600">{errors.email.message}</p>}
-        </div>
-
-        <div>
-          <FieldLabel htmlFor="inv-role" required>Role</FieldLabel>
-          <select id="inv-role" className={INPUT} {...register('role', { required: true })}>
-            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-          <p className="mt-1 text-[11px] text-text-tertiary">
-            <strong>Admin</strong> — full access · <strong>Manager</strong> — manage campaigns &amp; briefs ·{' '}
-            <strong>Analyst</strong> — view &amp; analyse · <strong>Viewer</strong> — read only
-          </p>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-border-default pt-4">
-          <Button variant="outline" type="button" onClick={handleClose}>Cancel</Button>
-          <Button variant="primary" type="submit" icon={Mail}>Send Invite</Button>
-        </div>
-      </form>
-    </ModalShell>
-  )
-}
-
-// ── Edit User Modal ───────────────────────────────────────────────────────────
-
-const DEFAULT_PERMISSIONS = Object.fromEntries(FEATURES.map((f) => [f, 'View']))
-
-function EditUserModal({ open, onOpenChange, user }) {
-  const { register, handleSubmit, reset, control, watch } = useForm({
-    defaultValues: {
-      name:        user?.name  ?? '',
-      email:       user?.email ?? '',
-      role:        user?.role  ?? 'Analyst',
-      status:      user?.status ?? 'Active',
-      permissions: DEFAULT_PERMISSIONS,
-    },
-  })
-
-  // Reset when user changes
-  useMemo(() => {
-    if (user) reset({
-      name:        user.name,
-      email:       user.email,
-      role:        user.role,
-      status:      user.status,
-      permissions: DEFAULT_PERMISSIONS,
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id])
-
-  const onSubmit = (data) => {
-    toast.success(`User "${data.name}" updated`)
-    onOpenChange(false)
-  }
-
-  const handleClose = () => onOpenChange(false)
-
-  return (
-    <ModalShell
-      open={open}
-      onOpenChange={handleClose}
-      title="Edit User"
-      description={user ? `Editing ${user.name} (${user.email})` : ''}
-      maxWidth="max-w-2xl"
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 px-6 py-5">
-        {/* Basic info */}
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <FieldLabel htmlFor="edit-name" required>Full Name</FieldLabel>
-            <input id="edit-name" className={INPUT} {...register('name', { required: true })} />
-          </div>
-          <div>
-            <FieldLabel htmlFor="edit-email" required>Email</FieldLabel>
-            <input id="edit-email" type="email" className={INPUT} {...register('email', { required: true })} />
-          </div>
-          <div>
-            <FieldLabel htmlFor="edit-role">Role</FieldLabel>
-            <select id="edit-role" className={INPUT} {...register('role')}>
-              {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <FieldLabel htmlFor="edit-status">Status</FieldLabel>
-            <select id="edit-status" className={INPUT} {...register('status')}>
-              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </div>
-        </div>
-
-        {/* Permissions matrix */}
-        <div>
-          <p className="mb-3 text-sm font-semibold text-text-primary">Feature Permissions</p>
-          <div className="overflow-x-auto rounded-lg border border-border-default">
-            <table className="min-w-full text-xs">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="py-2.5 pl-4 pr-3 text-left font-semibold text-text-secondary">Feature</th>
-                  {ACCESS_LEVELS.map((lvl) => (
-                    <th key={lvl} className="px-3 py-2.5 text-center font-semibold text-text-secondary">{lvl}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-default">
-                {FEATURES.map((feat) => (
-                  <tr key={feat} className="hover:bg-gray-50">
-                    <td className="py-2.5 pl-4 pr-3 font-medium text-text-primary">{feat}</td>
-                    {ACCESS_LEVELS.map((lvl) => (
-                      <td key={lvl} className="px-3 py-2.5 text-center">
-                        <Controller
-                          control={control}
-                          name={`permissions.${feat}`}
-                          render={({ field }) => (
-                            <input
-                              type="radio"
-                              value={lvl}
-                              checked={field.value === lvl}
-                              onChange={() => field.onChange(lvl)}
-                              className="h-3.5 w-3.5 cursor-pointer accent-primary-600"
-                            />
-                          )}
-                        />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-border-default pt-4">
-          <Button variant="outline" type="button" onClick={handleClose}>Cancel</Button>
-          <Button variant="primary" type="submit">Save Changes</Button>
-        </div>
-      </form>
-    </ModalShell>
-  )
-}
-
-// ── Actions kebab menu ────────────────────────────────────────────────────────
-
-function ActionsMenu({ user, onEdit, onDelete, onSuspend }) {
-  const handleReset = () => toast.success(`Password reset email sent to ${user.email}`)
-
+function RowMenu({ user, isSelf, onEdit, onToggleActive, onResetPassword, onDelete }) {
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <button
-          aria-label={`Actions for ${user.name}`}
-          className="rounded-md p-1 text-text-tertiary hover:bg-gray-100 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-        >
-          <MoreHorizontal size={16} aria-hidden="true" />
-        </button>
+      <DropdownMenu.Trigger
+        aria-label={`Actions for ${user.name}`}
+        className="rounded-lg p-1.5 text-text-secondary outline-none hover:bg-slate-100 hover:text-text-primary focus-visible:ring-2 focus-visible:ring-primary-500"
+      >
+        <MoreVertical size={18} aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          align="end"
-          sideOffset={4}
-          className="z-50 min-w-[168px] rounded-card border border-border-default bg-white p-1.5 shadow-lg"
-        >
-          <DropdownMenu.Item
-            onSelect={() => onEdit(user)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-primary outline-none hover:bg-gray-50"
-          >
-            <Edit2 size={13} className="text-text-secondary" /> Edit User
+        <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-[190px] rounded-xl border border-border-default bg-white p-1 shadow-card-hover">
+          <DropdownMenu.Item onSelect={() => onEdit(user)} className={ITEM_CLS}>
+            <Pencil size={14} className="text-text-secondary" aria-hidden="true" /> Edit access
           </DropdownMenu.Item>
-          <DropdownMenu.Item
-            onSelect={handleReset}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-primary outline-none hover:bg-gray-50"
-          >
-            <KeyRound size={13} className="text-text-secondary" /> Reset Password
+          <DropdownMenu.Item onSelect={() => onResetPassword(user)} className={ITEM_CLS}>
+            <KeyRound size={14} className="text-text-secondary" aria-hidden="true" /> Reset password
           </DropdownMenu.Item>
-          <DropdownMenu.Item
-            onSelect={() => onSuspend(user)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-text-primary outline-none hover:bg-gray-50"
-          >
-            <Ban size={13} className="text-text-secondary" />
-            {user.status === 'Suspended' ? 'Reactivate' : 'Suspend'}
-          </DropdownMenu.Item>
-          <DropdownMenu.Separator className="my-1 h-px bg-gray-100" />
-          <DropdownMenu.Item
-            onSelect={() => onDelete(user)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-danger-600 outline-none hover:bg-danger-50"
-          >
-            <Trash2 size={13} /> Delete
-          </DropdownMenu.Item>
+          {!isSelf && (
+            <DropdownMenu.Item onSelect={() => onToggleActive(user)} className={ITEM_CLS}>
+              {user.is_active
+                ? <><UserX size={14} className="text-text-secondary" aria-hidden="true" /> Deactivate</>
+                : <><UserCheck size={14} className="text-text-secondary" aria-hidden="true" /> Activate</>}
+            </DropdownMenu.Item>
+          )}
+          {!isSelf && (
+            <>
+              <DropdownMenu.Separator className="my-1 h-px bg-border-default" />
+              <DropdownMenu.Item onSelect={() => onDelete(user)} className={cn(ITEM_CLS, 'text-danger-600 hover:bg-danger-50 focus:bg-danger-50')}>
+                <Trash2 size={14} aria-hidden="true" /> Delete user
+              </DropdownMenu.Item>
+            </>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
   )
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Pager ───────────────────────────────────────────────────────────────────
 
-function fmtDate(iso) {
-  if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+function Pager({ page, pages, onPage }) {
+  const btn = 'flex h-9 min-w-[36px] items-center justify-center rounded-lg border px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+  const nums = pages <= 7
+    ? Array.from({ length: pages }, (_, i) => i + 1)
+    : [...new Set([1, page - 1, page, page + 1, pages].filter((n) => n >= 1 && n <= pages))]
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className={cn(btn, 'border-border-default bg-white text-text-primary hover:bg-slate-50')}>
+        <ChevronLeft size={16} aria-hidden="true" />
+      </button>
+      {nums.map((n) => (
+        <button
+          key={n}
+          type="button"
+          onClick={() => onPage(n)}
+          aria-current={n === page ? 'page' : undefined}
+          className={cn(btn, n === page ? 'border-primary-600 bg-primary-600 text-white' : 'border-border-default bg-white text-text-primary hover:bg-slate-50')}
+        >
+          {n}
+        </button>
+      ))}
+      <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className={cn(btn, 'border-border-default bg-white text-text-primary hover:bg-slate-50')}>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
+    </div>
+  )
 }
 
-function fmtRelative(iso) {
-  if (!iso) return 'Never'
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins  = Math.floor(diff / 60000)
-  const hours = Math.floor(diff / 3600000)
-  const days  = Math.floor(diff / 86400000)
-  if (mins < 60)  return `${mins}m ago`
-  if (hours < 24) return `${hours}h ago`
-  return `${days}d ago`
-}
+// ── Users tab ───────────────────────────────────────────────────────────────
 
-// ── Main page ─────────────────────────────────────────────────────────────────
+function UsersTab({ users, loading, error, selfEmail, roleFilter, setRoleFilter, onEdit }) {
+  const updateUser = useUpdateUser()
+  const resetPw = useResetUserPassword()
+  const deleteUser = useDeleteUser()
 
-export default function UsersPage() {
-  const [users, setUsers]               = useState(MOCK_USERS)
-  const [search, setSearch]             = useState('')
-  const debouncedSearch                 = useDebounce(search, 300)
-  const [roleFilter, setRoleFilter]     = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [inviteOpen, setInviteOpen]     = useState(false)
-  const [editUser, setEditUser]         = useState(null)
-  const [deleteTarget, setDeleteTarget] = useState(null)
-  const [suspendTarget, setSuspendTarget] = useState(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState(() => new Set())
+  const [confirm, setConfirm] = useState(null)     // { kind: 'delete'|'deactivate'|'reset', user }
+  const [password, setPassword] = useState(null)   // { user, temporary_password }
 
-  // KPI derived values
-  const totalUsers    = users.length
-  const activeUsers   = users.filter((u) => u.status === 'Active').length
-  const pendingInvites = users.filter((u) => u.status === 'Invited').length
-  const adminCount    = users.filter((u) => u.role === 'Admin').length
-
-  // Filtered list
   const filtered = useMemo(() => {
-    return users.filter((u) => {
-      const matchSearch = !debouncedSearch ||
-        u.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        u.email.toLowerCase().includes(debouncedSearch.toLowerCase())
-      const matchRole   = !roleFilter   || u.role === roleFilter
-      const matchStatus = !statusFilter || u.status === statusFilter
-      return matchSearch && matchRole && matchStatus
-    })
-  }, [users, debouncedSearch, roleFilter, statusFilter])
+    const q = search.trim().toLowerCase()
+    return users.filter((u) =>
+      (roleFilter === 'all' || u.role === roleFilter) &&
+      (statusFilter === 'all' || u.status === statusFilter) &&
+      (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || (u.username ?? '').includes(q))
+    )
+  }, [users, search, roleFilter, statusFilter])
 
-  const handleDelete = () => {
-    if (!deleteTarget) return
-    setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id))
-    toast.success(`${deleteTarget.name} removed`)
-    setDeleteTarget(null)
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE))
+  const safePage = Math.min(page, pages)
+  const rows = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE)
+  const from = filtered.length ? (safePage - 1) * PER_PAGE + 1 : 0
+  const to = Math.min(safePage * PER_PAGE, filtered.length)
+
+  const selectedUsers = users.filter((u) => selected.has(u.id))
+  const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id))
+  const toggleAll = () => setSelected((prev) => {
+    const next = new Set(prev)
+    rows.forEach((r) => (allOnPage ? next.delete(r.id) : next.add(r.id)))
+    return next
+  })
+  const toggle = (id) => setSelected((prev) => {
+    const next = new Set(prev)
+    next.has(id) ? next.delete(id) : next.add(id)
+    return next
+  })
+
+  const setActive = async (list, isActive) => {
+    const targets = list.filter((u) => u.is_active !== isActive && u.email !== selfEmail)
+    if (targets.length === 0) { toast(isActive ? 'Already active' : 'Nothing to deactivate'); return }
+    const results = await Promise.allSettled(targets.map((u) => updateUser.mutateAsync({ id: u.id, is_active: isActive })))
+    const failed = results.filter((r) => r.status === 'rejected')
+    const ok = targets.length - failed.length
+    if (ok) toast.success(`${ok} ${ok === 1 ? 'user' : 'users'} ${isActive ? 'activated' : 'deactivated'}`)
+    if (failed.length) toast.error(apiError(failed[0].reason))
+    setSelected(new Set())
   }
 
-  const handleSuspend = () => {
-    if (!suspendTarget) return
-    const isSuspended = suspendTarget.status === 'Suspended'
-    setUsers((prev) => prev.map((u) =>
-      u.id === suspendTarget.id ? { ...u, status: isSuspended ? 'Active' : 'Suspended' } : u
-    ))
-    toast.success(`${suspendTarget.name} ${isSuspended ? 'reactivated' : 'suspended'}`)
-    setSuspendTarget(null)
+  const runConfirm = async () => {
+    const { kind, user } = confirm
+    try {
+      if (kind === 'delete') {
+        await deleteUser.mutateAsync(user.id)
+        toast.success(`${user.name} deleted`)
+        setSelected((prev) => { const n = new Set(prev); n.delete(user.id); return n })
+      } else if (kind === 'deactivate') {
+        await updateUser.mutateAsync({ id: user.id, is_active: false })
+        toast.success(`${user.name} deactivated`)
+      } else if (kind === 'reset') {
+        setPassword(await resetPw.mutateAsync(user.id))
+      }
+    } catch (e) {
+      toast.error(apiError(e))
+    } finally {
+      setConfirm(null)
+    }
   }
+
+  const activate = async (user) => {
+    try {
+      await updateUser.mutateAsync({ id: user.id, is_active: true })
+      toast.success(`${user.name} activated`)
+    } catch (e) {
+      toast.error(apiError(e))
+    }
+  }
+
+  const resetFilters = (fn) => (v) => { fn(v); setPage(1) }
 
   return (
-    <>
-      <div className="space-y-5">
-        {/* Header */}
-        <PageHeader
-          title="Users"
-          subtitle="Manage team members, roles, and access"
-          rightSlot={
-            <Button variant="primary" icon={Plus} onClick={() => setInviteOpen(true)}>
-              Invite User
-            </Button>
-          }
-        />
-
-        {/* KPI row */}
-        <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <KPICard
-            title="Total Users"
-            value={totalUsers}
-            icon={Users}
-            iconBg="bg-primary-50"
-            iconColor="text-primary-500"
-          />
-          <KPICard
-            title="Active Users"
-            value={activeUsers}
-            icon={UserCheck}
-            iconBg="bg-success-50"
-            iconColor="text-success-600"
-          />
-          <KPICard
-            title="Pending Invites"
-            value={pendingInvites}
-            icon={Mail}
-            iconBg="bg-amber-50"
-            iconColor="text-amber-600"
-          />
-          <KPICard
-            title="Admins"
-            value={adminCount}
-            icon={ShieldCheck}
-            iconBg="bg-violet-50"
-            iconColor="text-violet-600"
+    <div className="overflow-hidden rounded-card border border-border-default bg-white shadow-card">
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
+        <div className="relative w-full sm:w-64">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            placeholder="Search users..."
+            aria-label="Search users"
+            className="h-10 w-full rounded-btn border border-border-default bg-white pl-9 pr-3 text-[13px] text-text-primary placeholder:text-text-tertiary focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
-
-        {/* Filter bar */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[220px] flex-1">
-            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
-            <input
-              type="search"
-              placeholder="Search by name or email…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-9 w-full rounded-btn border border-border-default bg-white pl-8 pr-3 text-sm placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="h-9 rounded-btn border border-border-default bg-white px-3 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
+        <FilterDropdown label="Role" value={roleFilter} options={ROLE_OPTIONS} onChange={resetFilters(setRoleFilter)} className="h-10" />
+        <FilterDropdown label="Status" value={statusFilter} options={STATUS_OPTIONS} onChange={resetFilters(setStatusFilter)} className="h-10" />
+        {(search || roleFilter !== 'all' || statusFilter !== 'all') && (
+          <button
+            type="button"
+            onClick={() => { setSearch(''); setRoleFilter('all'); setStatusFilter('all'); setPage(1) }}
+            className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-text-primary"
           >
-            <option value="">All Roles</option>
-            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 rounded-btn border border-border-default bg-white px-3 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="">All Statuses</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-
-          {(search || roleFilter || statusFilter) && (
-            <button
-              onClick={() => { setSearch(''); setRoleFilter(''); setStatusFilter('') }}
-              className="flex items-center gap-1 text-sm text-text-secondary hover:text-text-primary"
-            >
-              <X size={13} /> Clear
-            </button>
-          )}
-
-          <span className="ml-auto text-xs text-text-tertiary">
-            {filtered.length} of {users.length} users
-          </span>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-hidden rounded-card border border-border-default bg-white shadow-card">
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-border-default bg-gray-50">
-                  {['Name', 'Role', 'Last Active', 'Status', 'Created', ''].map((h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className={cn(
-                        'py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-text-tertiary',
-                        h === '' ? 'pr-4 text-right' : h === 'Name' ? 'pl-5 pr-3' : 'px-3',
-                        h === 'Last Active' && 'hidden md:table-cell',
-                        h === 'Created'     && 'hidden lg:table-cell',
-                      )}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-default">
-                {filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-sm text-text-tertiary">
-                      No users match your filters.
-                    </td>
-                  </tr>
-                ) : (
-                  filtered.map((user) => (
-                    <tr key={user.id} className="group hover:bg-gray-50">
-                      {/* Name + email */}
-                      <td className="py-3.5 pl-5 pr-3">
-                        <div className="flex items-center gap-3">
-                          <Avatar initials={user.avatar} color={user.color} />
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-text-primary">{user.name}</p>
-                            <p className="truncate text-[11px] text-text-tertiary">{user.email}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Role */}
-                      <td className="px-3 py-3.5">
-                        <Badge text={user.role} styleMap={ROLE_STYLE} />
-                      </td>
-
-                      {/* Last Active */}
-                      <td className="hidden px-3 py-3.5 text-text-secondary md:table-cell">
-                        {fmtRelative(user.lastActive)}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-3 py-3.5">
-                        <Badge text={user.status} styleMap={STATUS_STYLE} />
-                      </td>
-
-                      {/* Created At */}
-                      <td className="hidden px-3 py-3.5 text-text-secondary lg:table-cell">
-                        {fmtDate(user.createdAt)}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 pr-4 text-right">
-                        <ActionsMenu
-                          user={user}
-                          onEdit={setEditUser}
-                          onDelete={setDeleteTarget}
-                          onSuspend={setSuspendTarget}
-                        />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Table footer */}
-          <div className="flex items-center justify-between border-t border-border-default px-5 py-3">
-            <p className="text-xs text-text-tertiary">
-              Showing {filtered.length} user{filtered.length !== 1 ? 's' : ''}
-            </p>
-            <p className="text-xs text-text-tertiary">
-              {activeUsers} active · {pendingInvites} pending
-            </p>
-          </div>
-        </div>
+            <X size={13} aria-hidden="true" /> Clear
+          </button>
+        )}
       </div>
 
-      {/* Invite modal */}
-      <InviteUserModal open={inviteOpen} onOpenChange={setInviteOpen} />
+      {/* Bulk actions */}
+      {selectedUsers.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-primary-100 bg-primary-50 px-4 py-2.5 text-[13px] sm:px-5">
+          <span className="font-semibold text-primary-700">{selectedUsers.length} selected</span>
+          <span className="text-primary-300" aria-hidden="true">·</span>
+          <button type="button" onClick={() => setActive(selectedUsers, true)} className="inline-flex items-center gap-1.5 font-medium text-primary-600 hover:text-primary-700">
+            <UserCheck size={14} aria-hidden="true" /> Activate
+          </button>
+          <button type="button" onClick={() => setActive(selectedUsers, false)} className="inline-flex items-center gap-1.5 font-medium text-primary-600 hover:text-primary-700">
+            <UserX size={14} aria-hidden="true" /> Deactivate
+          </button>
+          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto text-xs font-medium text-text-secondary hover:text-text-primary">
+            Clear selection
+          </button>
+        </div>
+      )}
 
-      {/* Edit modal */}
-      <EditUserModal
-        open={editUser !== null}
-        onOpenChange={(v) => { if (!v) setEditUser(null) }}
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="border-y border-border-default bg-slate-50/70 text-left text-[13px] font-semibold text-text-primary">
+              <th className="w-12 px-4 py-3">
+                <input
+                  type="checkbox"
+                  checked={allOnPage}
+                  onChange={toggleAll}
+                  aria-label="Select all users on this page"
+                  className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-primary-600"
+                />
+              </th>
+              <th className="px-3 py-3">User</th>
+              <th className="px-3 py-3">Role</th>
+              <th className="px-3 py-3">Access (Features)</th>
+              <th className="px-3 py-3">Status</th>
+              <th className="px-3 py-3">Last Active</th>
+              <th className="px-4 py-3 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border-default">
+            {loading && Array.from({ length: PER_PAGE }, (_, i) => (
+              <tr key={i}><td colSpan={7} className="px-4 py-4"><div className="h-9 animate-pulse rounded-lg bg-slate-100" /></td></tr>
+            ))}
+            {!loading && error && (
+              <tr><td colSpan={7} className="py-12 text-center text-sm text-danger-600">{apiError(error, "Couldn't load users")}</td></tr>
+            )}
+            {!loading && !error && rows.length === 0 && (
+              <tr><td colSpan={7} className="py-12 text-center text-sm text-text-tertiary">No users match your filters.</td></tr>
+            )}
+            {!loading && !error && rows.map((u) => {
+              const isSelf = u.email === selfEmail
+              return (
+                <tr key={u.id} className={cn('transition-colors hover:bg-slate-50/60', selected.has(u.id) && 'bg-primary-50/40')}>
+                  <td className="px-4 py-3.5">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(u.id)}
+                      onChange={() => toggle(u.id)}
+                      aria-label={`Select ${u.name}`}
+                      className="h-4 w-4 cursor-pointer rounded border-gray-300 accent-primary-600"
+                    />
+                  </td>
+                  <td className="px-3 py-3.5">
+                    <button type="button" onClick={() => onEdit(u)} className="flex items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg">
+                      <Avatar user={u} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-semibold text-text-primary">
+                          {u.name}{isSelf && <span className="ml-1.5 text-xs font-medium text-text-tertiary">(you)</span>}
+                        </span>
+                        <span className="block truncate text-[13px] text-text-secondary">{u.email}</span>
+                      </span>
+                    </button>
+                  </td>
+                  <td className="px-3 py-3.5">
+                    <span className={cn('inline-block whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold', ROLE_STYLE[u.role] ?? ROLE_STYLE.viewer)}>
+                      {roleLabel(u.role)}
+                    </span>
+                  </td>
+                  <td className="max-w-[300px] px-3 py-3.5 text-text-primary">
+                    <span className="block truncate" title={accessSummary(u)}>{accessSummary(u)}</span>
+                  </td>
+                  <td className="px-3 py-3.5"><StatusPill active={u.is_active} /></td>
+                  <td className="whitespace-nowrap px-3 py-3.5 text-text-secondary">{lastActiveText(u.last_active_at)}</td>
+                  <td className="px-4 py-3.5 text-center">
+                    <RowMenu
+                      user={u}
+                      isSelf={isSelf}
+                      onEdit={onEdit}
+                      onResetPassword={(user) => setConfirm({ kind: 'reset', user })}
+                      onToggleActive={(user) => (user.is_active ? setConfirm({ kind: 'deactivate', user }) : activate(user))}
+                      onDelete={(user) => setConfirm({ kind: 'delete', user })}
+                    />
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer */}
+      {!loading && !error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default px-4 py-4 sm:px-5">
+          <p className="text-sm text-text-secondary">
+            Showing {from}–{to} of <span className="font-semibold text-text-primary">{filtered.length}</span>
+          </p>
+          {pages > 1 && <Pager page={safePage} pages={pages} onPage={setPage} />}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(v) => { if (!v) setConfirm(null) }}
+        title={{
+          delete: `Delete ${confirm?.user.name}?`,
+          deactivate: `Deactivate ${confirm?.user.name}?`,
+          reset: `Reset password for ${confirm?.user.name}?`,
+        }[confirm?.kind] ?? ''}
+        description={{
+          delete: 'This permanently removes the account. Records they created stay in the workspace. To keep the account for later, deactivate it instead.',
+          deactivate: "They won't be able to sign in until you activate them again.",
+          reset: 'Their current password stops working. You will get a new temporary password to give them.',
+        }[confirm?.kind] ?? ''}
+        confirmText={{ delete: 'Delete', deactivate: 'Deactivate', reset: 'Reset password' }[confirm?.kind]}
+        variant={confirm?.kind === 'delete' ? 'danger' : 'warning'}
+        loading={updateUser.isPending || deleteUser.isPending || resetPw.isPending}
+        onConfirm={runConfirm}
+      />
+      <PasswordDialog result={password} reset onClose={() => setPassword(null)} />
+    </div>
+  )
+}
+
+// ── Roles tab ───────────────────────────────────────────────────────────────
+
+function RolesTab({ users, onShowUsers }) {
+  return (
+    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      {ROLES.map((r) => {
+        const count = users.filter((u) => u.role === r.value).length
+        const mods = MODULES.filter((m) => ROLE_DEFAULTS[r.value].some((p) => p.startsWith(`${m.key}.`)))
+        return (
+          <div key={r.value} className="flex flex-col rounded-card border border-border-default bg-white p-5 shadow-card">
+            <div className="flex items-center justify-between gap-3">
+              <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', ROLE_STYLE[r.value])}>{r.label}</span>
+              <span className="text-sm text-text-secondary">{count} {count === 1 ? 'user' : 'users'}</span>
+            </div>
+            <p className="mt-3 text-sm text-text-secondary">{r.description}</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-text-tertiary">Default access</p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {mods.map((m) => (
+                <span key={m.key} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-text-primary">{m.short}</span>
+              ))}
+            </div>
+            <div className="mt-auto pt-5">
+              <Button size="sm" variant="outline" onClick={() => onShowUsers(r.value)} disabled={count === 0}>
+                View users
+              </Button>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// ── Permissions tab ─────────────────────────────────────────────────────────
+
+function PermissionsTab() {
+  return (
+    <div className="overflow-hidden rounded-card border border-border-default bg-white shadow-card">
+      <div className="border-b border-border-default px-5 py-4">
+        <h3 className="text-base font-bold text-text-primary">Default permissions by role</h3>
+        <p className="mt-0.5 text-[13px] text-text-secondary">
+          What each role gets when a user is invited. Change one person&apos;s access from the Users tab.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead>
+            <tr className="bg-slate-50/70 text-[13px] font-semibold text-text-primary">
+              <th className="px-5 py-3 text-left">Feature</th>
+              {ROLES.map((r) => <th key={r.value} className="whitespace-nowrap px-3 py-3 text-center">{r.label}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {MODULES.map((m) => m.actions.map((a, ai) => (
+              <tr key={`${m.key}.${a.key}`} className={cn(ai === 0 && 'border-t border-border-default')}>
+                <td className={cn('px-5 py-2.5', ai === 0 ? 'font-semibold text-text-primary' : 'pl-10 text-text-secondary')}>
+                  {ai === 0 ? <>{m.label} <span className="font-normal text-text-tertiary">· {a.label}</span></> : a.label}
+                </td>
+                {ROLES.map((r) => {
+                  const on = ROLE_DEFAULTS[r.value].includes(`${m.key}.${a.key}`)
+                  return (
+                    <td key={r.value} className="px-3 py-2.5 text-center">
+                      {on
+                        ? <Check size={16} className="mx-auto text-success-600" aria-label="Included" />
+                        : <Minus size={16} className="mx-auto text-slate-300" aria-label="Not included" />}
+                    </td>
+                  )
+                })}
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+// ── Page ────────────────────────────────────────────────────────────────────
+
+const TAB_CLS = cn(
+  'rounded-lg px-7 py-2.5 text-[15px] font-medium outline-none transition-colors',
+  'focus-visible:ring-2 focus-visible:ring-primary-500',
+  'data-[state=active]:bg-primary-600 data-[state=active]:text-white data-[state=active]:shadow-sm',
+  'data-[state=inactive]:text-text-primary data-[state=inactive]:hover:bg-slate-50'
+)
+
+export default function UsersPage() {
+  const { data, isLoading, error } = useUsers()
+  const users = useMemo(() => data ?? [], [data])
+  const selfEmail = useAuthStore((s) => s.user?.email)
+
+  const [tab, setTab] = useState('users')
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [createOpen, setCreateOpen] = useState(false)
+  const [created, setCreated] = useState(null)
+  const [editId, setEditId] = useState(null)
+  const editUser = users.find((u) => u.id === editId) ?? null
+
+  const activePermissions = users
+    .filter((u) => u.is_active)
+    .reduce((sum, u) => sum + effectivePermissions(u).length, 0)
+
+  return (
+    <div className="space-y-5">
+      <Breadcrumb items={[{ label: 'Management' }, { label: 'Users & Access' }]} />
+      <div>
+        <h1 className="text-[1.75rem] font-bold leading-tight text-text-primary">Users &amp; Access</h1>
+        <p className="mt-1 text-sm text-text-secondary">Manage team members, roles, and feature access across your workspace.</p>
+      </div>
+
+      <RadixTabs.Root value={tab} onValueChange={setTab} className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <RadixTabs.List aria-label="Users & Access sections" className="flex gap-1 rounded-xl border border-border-default bg-white p-1 shadow-card">
+            <RadixTabs.Trigger value="users" className={TAB_CLS}>Users</RadixTabs.Trigger>
+            <RadixTabs.Trigger value="roles" className={TAB_CLS}>Roles</RadixTabs.Trigger>
+            <RadixTabs.Trigger value="permissions" className={TAB_CLS}>Permissions</RadixTabs.Trigger>
+          </RadixTabs.List>
+          <Button size="lg" icon={Plus} onClick={() => setCreateOpen(true)} className="px-6 font-semibold">
+            Invite User
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <StatCard icon={Users} value={isLoading ? null : users.length} label="Total Users" />
+          <StatCard icon={Shield} value={ROLES.length} label="Roles" />
+          <StatCard
+            icon={KeyRound}
+            value={isLoading ? null : activePermissions}
+            label="Active Permissions"
+            title="Feature permissions granted across all active users"
+          />
+        </div>
+
+        <RadixTabs.Content value="users" className="outline-none">
+          <UsersTab
+            users={users}
+            loading={isLoading}
+            error={error}
+            selfEmail={selfEmail}
+            roleFilter={roleFilter}
+            setRoleFilter={setRoleFilter}
+            onEdit={(u) => setEditId(u.id)}
+          />
+        </RadixTabs.Content>
+        <RadixTabs.Content value="roles" className="outline-none">
+          <RolesTab users={users} onShowUsers={(role) => { setRoleFilter(role); setTab('users') }} />
+        </RadixTabs.Content>
+        <RadixTabs.Content value="permissions" className="outline-none">
+          <PermissionsTab />
+        </RadixTabs.Content>
+      </RadixTabs.Root>
+
+      <CreateUserDrawer
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={(res) => {
+          if (res.temporary_password) setCreated(res)
+          else toast.success(`${res.user.name} can now sign in as ${res.user.username ?? res.user.email}`)
+        }}
+      />
+      <PasswordDialog result={created} onClose={() => setCreated(null)} />
+      <EditAccessDrawer
         user={editUser}
+        isSelf={editUser?.email === selfEmail}
+        onClose={() => setEditId(null)}
       />
-
-      {/* Delete confirm */}
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        onOpenChange={(v) => { if (!v) setDeleteTarget(null) }}
-        title={`Delete ${deleteTarget?.name ?? 'user'}?`}
-        description="This will permanently remove the user and revoke their access. This action cannot be undone."
-        confirmText="Delete"
-        variant="danger"
-        onConfirm={handleDelete}
-      />
-
-      {/* Suspend confirm */}
-      <ConfirmDialog
-        open={suspendTarget !== null}
-        onOpenChange={(v) => { if (!v) setSuspendTarget(null) }}
-        title={suspendTarget?.status === 'Suspended' ? `Reactivate ${suspendTarget?.name ?? 'user'}?` : `Suspend ${suspendTarget?.name ?? 'user'}?`}
-        description={suspendTarget?.status === 'Suspended'
-          ? 'The user will regain access to the platform.'
-          : 'The user will lose access immediately. You can reactivate them later.'}
-        confirmText={suspendTarget?.status === 'Suspended' ? 'Reactivate' : 'Suspend'}
-        variant="warning"
-        onConfirm={handleSuspend}
-      />
-    </>
+    </div>
   )
 }

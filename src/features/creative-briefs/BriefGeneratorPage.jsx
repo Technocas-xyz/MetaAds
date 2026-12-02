@@ -157,13 +157,13 @@ function ConfidenceRing({ score }) {
   const fill = circ * (score / 100)
   return (
     <svg width="52" height="52" viewBox="0 0 52 52">
-      <circle cx="26" cy="26" r={r} fill="none" stroke="#C7D2FE" strokeWidth="4" />
+      <circle cx="26" cy="26" r={r} fill="none" stroke="#BFD5FE" strokeWidth="4" />
       <circle
-        cx="26" cy="26" r={r} fill="none" stroke="#6366F1" strokeWidth="4"
+        cx="26" cy="26" r={r} fill="none" stroke="#3570F4" strokeWidth="4"
         strokeDasharray={`${fill} ${circ - fill}`}
         strokeLinecap="round" transform="rotate(-90 26 26)"
       />
-      <text x="26" y="27" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="700" fill="#4338CA">
+      <text x="26" y="27" textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="700" fill="#1A47C9">
         {score}%
       </text>
     </svg>
@@ -409,12 +409,12 @@ function Step3Content({ objective }) {
             <p className="mb-1 text-[11px] font-semibold text-text-tertiary">Speed + Quality Angle vs Market Avg</p>
             <ResponsiveContainer width="100%" height={80}>
               <LineChart data={INSIGHT_TREND} margin={{ top: 2, right: 4, left: -28, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" />
                 <XAxis dataKey="date" tick={{ fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 9 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ fontSize: 11, borderRadius: 6 }} />
-                <Line type="monotone" dataKey="angle" stroke="#6366F1" strokeWidth={2} dot={false} name="Speed+Quality" />
-                <Line type="monotone" dataKey="avg"   stroke="#9CA3AF" strokeWidth={1.5} dot={false} strokeDasharray="4 3" name="Market Avg" />
+                <Line type="monotone" dataKey="angle" stroke="#3570F4" strokeWidth={2} dot={false} name="Speed+Quality" />
+                <Line type="monotone" dataKey="avg"   stroke="rgb(var(--text-tertiary))" strokeWidth={1.5} dot={false} strokeDasharray="4 3" name="Market Avg" />
               </LineChart>
             </ResponsiveContainer>
           </div>

@@ -1,611 +1,155 @@
-import { useState } from 'react'
-import { useForm, Controller } from 'react-hook-form'
-import { useMutation } from '@tanstack/react-query'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import {
-  RefreshCw, X, Brain, Settings2, Database, BarChart2,
-  Link2, Bell, Server, Code2, CreditCard, Activity,
+  Settings2, User, Users, Bell, Link2, Code2, Brain, Activity, SlidersHorizontal,
+  Database, Download, BarChart2, CreditCard, Server, ChevronRight,
 } from 'lucide-react'
-import toast from 'react-hot-toast'
-import Breadcrumb from '../../components/layout/Breadcrumb'
+import PageHeader from '../../components/ui/PageHeader'
 import Button from '../../components/ui/Button'
-import client from '../../api/client'
+import { cn } from '../../lib/utils'
+import { SectionCard } from './fields'
+import { GeneralSection, ProfileSection } from './AccountSections'
+import {
+  AIModelSection, AnalysisQueueSection, AnalysisPrefsSection,
+  ExportSection, DataProcessingSection, SystemInfoSection,
+} from './AnalysisSections'
 
-// ── helpers ──────────────────────────────────────────────────────────────────
+// ── Placeholder for sections that have no backend yet ────────────────────────
 
-function Card({ title, subtitle, children, className = '' }) {
+function ComingSoonSection({ icon: Icon, title, description, action }) {
   return (
-    <div className={`rounded-card border border-border-default bg-white shadow-card ${className}`}>
-      {(title || subtitle) && (
-        <div className="border-b border-border-default px-5 py-4">
-          {title && <h3 className="text-sm font-semibold text-text-primary">{title}</h3>}
-          {subtitle && <p className="mt-0.5 text-xs text-text-secondary">{subtitle}</p>}
+    <SectionCard title={title}>
+      <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
+          <Icon size={26} className="text-text-tertiary" aria-hidden="true" />
         </div>
-      )}
-      <div className="p-5">{children}</div>
-    </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-text-primary">Coming soon</p>
+          <p className="max-w-sm text-sm text-text-tertiary">{description}</p>
+        </div>
+        {action}
+      </div>
+    </SectionCard>
   )
 }
 
-function FieldRow({ label, helper, children }) {
-  return (
-    <div className="space-y-1">
-      <label className="block text-xs font-medium text-text-primary">{label}</label>
-      {children}
-      {helper && <p className="text-[11px] text-text-tertiary">{helper}</p>}
-    </div>
-  )
-}
+// ── Menu definition ──────────────────────────────────────────────────────────
+// `to` items navigate to another page; `soon` items have no backend yet.
 
-function SelectInput({ ...props }) {
-  return (
-    <select
-      className="w-full rounded-md border border-border-default bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
-      {...props}
-    />
-  )
-}
+const SECTIONS = [
+  { id: 'general',       label: 'General',              icon: Settings2,         render: () => <GeneralSection /> },
+  { id: 'profile',       label: 'Profile',              icon: User,              render: () => <ProfileSection /> },
+  { id: 'team',          label: 'Users & Access',       icon: Users,             to: '/users' },
+  {
+    id: 'notifications', label: 'Notifications',        icon: Bell,              soon: true,
+    render: () => (
+      <ComingSoonSection
+        icon={Bell}
+        title="Notifications"
+        description="Email and push notification preferences aren't available yet. In-app alerts are always on."
+        action={<Button variant="outline" size="sm" to="/alerts">View Alerts</Button>}
+      />
+    ),
+  },
+  { id: 'integrations',  label: 'Integrations',         icon: Link2,             to: '/integrations' },
+  {
+    id: 'api',           label: 'API & Webhooks',       icon: Code2,             soon: true,
+    render: () => (
+      <ComingSoonSection
+        icon={Code2}
+        title="API & Webhooks"
+        description="API keys and outgoing webhooks aren't available yet."
+      />
+    ),
+  },
+  { id: 'ai-model',      label: 'AI Model',             icon: Brain,             render: () => <AIModelSection /> },
+  { id: 'queue',         label: 'Analysis Queue',       icon: Activity,          render: () => <AnalysisQueueSection /> },
+  { id: 'analysis',      label: 'Analysis Preferences', icon: SlidersHorizontal, render: () => <AnalysisPrefsSection /> },
+  { id: 'data',          label: 'Data & Processing',    icon: Database,          render: () => <DataProcessingSection /> },
+  { id: 'export',        label: 'Export',               icon: Download,          render: () => <ExportSection /> },
+  {
+    id: 'competitors',   label: 'Competitors',          icon: BarChart2,         soon: true,
+    render: () => (
+      <ComingSoonSection
+        icon={BarChart2}
+        title="Competitors"
+        description="Competitor tracking defaults aren't configurable yet. Manage tracked competitors on the Competitors page."
+        action={<Button variant="outline" size="sm" to="/competitors">Open Competitors</Button>}
+      />
+    ),
+  },
+  {
+    id: 'billing',       label: 'Billing',              icon: CreditCard,        soon: true,
+    render: () => (
+      <ComingSoonSection icon={CreditCard} title="Billing" description="Plans and invoices aren't available yet." />
+    ),
+  },
+  { id: 'system',        label: 'System',               icon: Server,            render: () => <SystemInfoSection /> },
+]
 
-function NumberInput({ ...props }) {
-  return (
-    <input
-      type="number"
-      className="w-full rounded-md border border-border-default bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
-      {...props}
-    />
-  )
-}
+// Old tab ids (from the previous tabbed layout) that now map elsewhere.
+const LEGACY_TABS = { ai: 'ai-model' }
 
-function Toggle({ checked, onChange }) {
+function MenuItem({ item, active, onSelect }) {
+  const Icon = item.icon
   return (
     <button
       type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
-        checked ? 'bg-primary-600' : 'bg-gray-200'
-      }`}
+      onClick={() => onSelect(item)}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-[13px] font-medium transition-colors lg:w-full lg:shrink',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+        active
+          ? 'bg-primary-600 text-white shadow-sm'
+          : 'text-text-secondary hover:bg-slate-100 hover:text-text-primary'
+      )}
     >
-      <span
-        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-          checked ? 'translate-x-4' : 'translate-x-0'
-        }`}
-      />
+      <Icon size={16} className="shrink-0" aria-hidden="true" />
+      <span className="flex-1 truncate">{item.label}</span>
+      {item.soon && !active && (
+        <span className="hidden rounded-full bg-slate-100 px-1.5 py-px text-[10px] font-semibold text-text-tertiary lg:inline">
+          Soon
+        </span>
+      )}
+      {item.to && <ChevronRight size={14} className="hidden shrink-0 opacity-60 lg:block" aria-hidden="true" />}
     </button>
   )
 }
 
-function ToggleRow({ label, sub, checked, onChange }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-sm text-text-primary">{label}</p>
-        {sub && <p className="text-[11px] text-text-tertiary">{sub}</p>}
-      </div>
-      <Toggle checked={checked} onChange={onChange} />
-    </div>
-  )
-}
-
-// Chip multi-select ─────────────────────────────────────────────────────────
-
-function ChipSelect({ value = [], onChange, options }) {
-  const [input, setInput] = useState('')
-  const add = (opt) => {
-    if (!value.includes(opt)) onChange([...value, opt])
-  }
-  const remove = (opt) => onChange(value.filter((v) => v !== opt))
-  const remaining = options.filter((o) => !value.includes(o))
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-1.5">
-        {value.map((v) => (
-          <span
-            key={v}
-            className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-700"
-          >
-            {v}
-            <button
-              type="button"
-              onClick={() => remove(v)}
-              className="text-primary-400 hover:text-primary-700"
-            >
-              <X size={10} />
-            </button>
-          </span>
-        ))}
-      </div>
-      {remaining.length > 0 && (
-        <select
-          className="w-full rounded-md border border-border-default bg-white px-3 py-1.5 text-xs text-text-secondary focus:outline-none focus:ring-2 focus:ring-primary-500"
-          value=""
-          onChange={(e) => { if (e.target.value) add(e.target.value) }}
-        >
-          <option value="">+ Add classification…</option>
-          {remaining.map((o) => (
-            <option key={o} value={o}>{o}</option>
-          ))}
-        </select>
-      )}
-    </div>
-  )
-}
-
-// Save mutation helper ───────────────────────────────────────────────────────
-
-function useSaveSettings(section) {
-  return useMutation({
-    mutationFn: (body) => client.patch('/api/settings', { section, ...body }).then((r) => r.data),
-    onSuccess: () => toast.success('Settings saved'),
-    onError: () => toast.error('Failed to save settings'),
-  })
-}
-
-// ── AI Model Configuration card ─────────────────────────────────────────────
-
-function AIModelCard() {
-  const { mutate, isPending } = useSaveSettings('ai_model')
-  const { register, control, handleSubmit, watch } = useForm({
-    defaultValues: {
-      primaryModel:        'gpt-4o',
-      visionModel:         'gpt-4o-vision',
-      temperature:         0.2,
-      maxTokens:           1500,
-      highConfidence:      70,
-      medConfidence:       40,
-      autoApproveHigh:     true,
-      autoFlagLow:         true,
-    },
-  })
-  const temp = watch('temperature')
-
-  return (
-    <Card
-      title="AI Model Configuration"
-      subtitle="Configure the AI models and parameters used for ad analysis."
-    >
-      <form onSubmit={handleSubmit(mutate)} className="space-y-4">
-        {/* Primary Model */}
-        <FieldRow label="Primary AI Model">
-          <div className="flex items-center gap-2">
-            <SelectInput {...register('primaryModel')} className="flex-1 rounded-md border border-border-default bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500">
-              <option value="gpt-4o">OpenAI GPT-4o</option>
-              <option value="gpt-4-turbo">OpenAI GPT-4 Turbo</option>
-              <option value="claude-3-opus">Claude 3 Opus</option>
-            </SelectInput>
-            <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
-              Active
-            </span>
-          </div>
-        </FieldRow>
-
-        {/* Vision Model */}
-        <FieldRow label="Vision Model">
-          <SelectInput {...register('visionModel')}>
-            <option value="gpt-4o-vision">GPT-4o Vision</option>
-            <option value="gpt-4-vision-preview">GPT-4 Vision Preview</option>
-          </SelectInput>
-        </FieldRow>
-
-        {/* Temperature */}
-        <FieldRow label="Temperature" helper="Lower values = more consistent results">
-          <input
-            type="number"
-            step="0.1"
-            min="0"
-            max="1"
-            className="w-full rounded-md border border-border-default bg-white px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-primary-500"
-            {...register('temperature', { valueAsNumber: true })}
-          />
-          <div className="mt-1.5 flex items-center gap-2">
-            <span className="text-[11px] text-text-tertiary">0</span>
-            <Controller
-              control={control}
-              name="temperature"
-              render={({ field }) => (
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={field.value}
-                  onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                  className="flex-1 accent-primary-600"
-                />
-              )}
-            />
-            <span className="text-[11px] text-text-tertiary">1.0</span>
-            <span className="w-8 text-right text-[11px] font-medium text-text-primary">{Number(temp).toFixed(2)}</span>
-          </div>
-        </FieldRow>
-
-        {/* Max Tokens */}
-        <FieldRow label="Max Tokens" helper="Maximum tokens per analysis request">
-          <NumberInput {...register('maxTokens', { valueAsNumber: true })} />
-        </FieldRow>
-
-        {/* Confidence Thresholds */}
-        <div className="space-y-1.5">
-          <p className="text-xs font-medium text-text-primary">Confidence Thresholds</p>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { key: 'highConfidence', label: 'High Confidence', suffix: '% and above', color: 'text-green-700 bg-green-50 border-green-200' },
-              { key: 'medConfidence',  label: 'Medium Confidence', suffix: '% to 69%',  color: 'text-amber-700 bg-amber-50 border-amber-200' },
-              { key: 'lowLabel',       label: 'Low Confidence',   static: 'Below 40%',  color: 'text-red-700 bg-red-50 border-red-200' },
-            ].map(({ key, label, suffix, static: staticVal, color }) => (
-              <div key={key} className={`rounded-lg border p-2 text-center ${color}`}>
-                <p className="text-[11px] font-medium">{label}</p>
-                {staticVal ? (
-                  <p className="mt-0.5 text-xs font-semibold">{staticVal}</p>
-                ) : (
-                  <div className="mt-0.5 flex items-center justify-center gap-0.5">
-                    <input
-                      type="number"
-                      className="w-10 rounded border-0 bg-transparent text-center text-xs font-semibold focus:outline-none"
-                      {...register(key, { valueAsNumber: true })}
-                    />
-                    <span className="text-[11px]">{suffix}</span>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Auto Actions */}
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-text-primary">Auto Actions</p>
-          <label className="flex items-start gap-2 text-xs text-text-secondary">
-            <input type="checkbox" className="mt-0.5 accent-primary-600" {...register('autoApproveHigh')} />
-            Auto-approve high confidence results ≥ 70%
-          </label>
-          <label className="flex items-start gap-2 text-xs text-text-secondary">
-            <input type="checkbox" className="mt-0.5 accent-primary-600" {...register('autoFlagLow')} />
-            Auto-flag low confidence results &lt; 40% to review queue
-          </label>
-        </div>
-
-        <Button variant="primary" type="submit" loading={isPending}>Save Changes</Button>
-      </form>
-    </Card>
-  )
-}
-
-// ── Analysis Queue card ──────────────────────────────────────────────────────
-
-function AnalysisQueueCard() {
-  const { mutate, isPending } = useSaveSettings('queue')
-  const { register, handleSubmit } = useForm({
-    defaultValues: { maxConcurrent: 5, rateLimit: 60 },
-  })
-
-  return (
-    <Card
-      title="Analysis Queue Settings"
-      subtitle="Configure concurrent analysis and rate limits."
-    >
-      <form onSubmit={handleSubmit(mutate)} className="space-y-4">
-        <FieldRow label="Max Concurrent Analyses" helper="Maximum ads to analyze simultaneously">
-          <NumberInput {...register('maxConcurrent', { valueAsNumber: true })} />
-        </FieldRow>
-        <FieldRow label="Rate Limit (Requests/Min)" helper="API requests per minute">
-          <NumberInput {...register('rateLimit', { valueAsNumber: true })} />
-        </FieldRow>
-        <Button variant="primary" type="submit" loading={isPending}>Save Queue Settings</Button>
-      </form>
-    </Card>
-  )
-}
-
-// ── Analysis Preferences card ────────────────────────────────────────────────
-
-const HOOK_OPTS   = ['Pain Point', 'Benefit', 'Curiosity', 'Price/Discount', 'How To', 'Social Proof', 'Other']
-const ANGLE_OPTS  = ['Quality', 'Price', 'Speed', 'Convenience', 'Innovation', 'Trust', 'Sustainability', 'Other']
-const OFFER_OPTS  = ['Discount', 'Bundle', 'Free Shipping', 'BOGO', 'Limited Time', 'Guarantee', 'Other']
-const LANG_OPTS   = ['English (US)', 'English (UK)', 'Spanish', 'French', 'German', 'Portuguese']
-
-function AnalysisPrefsCard() {
-  const { mutate, isPending } = useSaveSettings('analysis_prefs')
-  const { control, handleSubmit } = useForm({
-    defaultValues: {
-      hookTypes:       ['Pain Point', 'Benefit', 'Curiosity', 'Price/Discount', 'How To', 'Social Proof', 'Other'],
-      angleTypes:      ['Quality', 'Price', 'Speed', 'Convenience', 'Innovation', 'Trust', 'Sustainability', 'Other'],
-      offerTypes:      ['Discount', 'Bundle', 'Free Shipping', 'BOGO', 'Limited Time', 'Guarantee', 'Other'],
-      formatDetection: true,
-      audienceDetect:  true,
-      language:        'English (US)',
-    },
-  })
-
-  return (
-    <Card
-      title="Analysis Preferences"
-      subtitle="Customize how ads are analyzed and categorized."
-    >
-      <form onSubmit={handleSubmit(mutate)} className="space-y-4">
-        <FieldRow label="Hook Classification">
-          <Controller control={control} name="hookTypes"
-            render={({ field }) => <ChipSelect value={field.value} onChange={field.onChange} options={HOOK_OPTS} />} />
-        </FieldRow>
-
-        <FieldRow label="Angle Classification">
-          <Controller control={control} name="angleTypes"
-            render={({ field }) => <ChipSelect value={field.value} onChange={field.onChange} options={ANGLE_OPTS} />} />
-        </FieldRow>
-
-        <FieldRow label="Offer Type Detection">
-          <Controller control={control} name="offerTypes"
-            render={({ field }) => <ChipSelect value={field.value} onChange={field.onChange} options={OFFER_OPTS} />} />
-        </FieldRow>
-
-        <div className="space-y-3 border-t border-border-default pt-3">
-          <Controller control={control} name="formatDetection"
-            render={({ field }) => (
-              <ToggleRow
-                label="Enable Creative Format Detection"
-                sub="Detect the format and style of ad creatives"
-                checked={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-          <Controller control={control} name="audienceDetect"
-            render={({ field }) => (
-              <ToggleRow
-                label="Enable Audience Type Detection"
-                sub="Detect target audience from ad content"
-                checked={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </div>
-
-        <FieldRow label="Language for Analysis">
-          <Controller control={control} name="language"
-            render={({ field }) => (
-              <SelectInput value={field.value} onChange={field.onChange}>
-                {LANG_OPTS.map((l) => <option key={l} value={l}>{l}</option>)}
-              </SelectInput>
-            )}
-          />
-        </FieldRow>
-
-        <Button variant="primary" type="submit" loading={isPending}>Save Preferences</Button>
-      </form>
-    </Card>
-  )
-}
-
-// ── Export Settings card ─────────────────────────────────────────────────────
-
-function ExportSettingsCard() {
-  const { mutate, isPending } = useSaveSettings('export')
-  const { register, control, handleSubmit } = useForm({
-    defaultValues: { format: 'csv', includeImages: true, maxRecords: 5000 },
-  })
-
-  return (
-    <Card title="Export Settings" subtitle="Configure default export options.">
-      <form onSubmit={handleSubmit(mutate)} className="space-y-4">
-        <FieldRow label="Default Export Format">
-          <SelectInput {...register('format')}>
-            <option value="csv">CSV</option>
-            <option value="xlsx">Excel (XLSX)</option>
-            <option value="json">JSON</option>
-          </SelectInput>
-        </FieldRow>
-
-        <Controller control={control} name="includeImages"
-          render={({ field }) => (
-            <ToggleRow label="Include Images in Export" checked={field.value} onChange={field.onChange} />
-          )}
-        />
-
-        <FieldRow label="Max Records Per Export">
-          <NumberInput {...register('maxRecords', { valueAsNumber: true })} />
-        </FieldRow>
-
-        <Button variant="primary" type="submit" loading={isPending}>Save Export Settings</Button>
-      </form>
-    </Card>
-  )
-}
-
-// ── Data & Processing card ───────────────────────────────────────────────────
-
-function DataProcessingCard() {
-  const { mutate, isPending } = useSaveSettings('data')
-  const { register, control, handleSubmit } = useForm({
-    defaultValues: {
-      reanalysis:    'low_confidence',
-      deduplication: 'high',
-      retention:     '12_months',
-      imageQuality:  'high',
-      autoCleanup:   false,
-    },
-  })
-
-  return (
-    <Card title="Data & Processing" subtitle="Manage data processing and storage settings.">
-      <form onSubmit={handleSubmit(mutate)} className="space-y-4">
-        <FieldRow label="Ad Re-analysis">
-          <SelectInput {...register('reanalysis')}>
-            <option value="low_confidence">Re-analyze low confidence ads only</option>
-            <option value="all">Re-analyze all ads</option>
-            <option value="never">Never re-analyze</option>
-          </SelectInput>
-        </FieldRow>
-
-        <FieldRow label="Duplicate Detection">
-          <SelectInput {...register('deduplication')}>
-            <option value="high">High (Strict)</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low (Permissive)</option>
-          </SelectInput>
-        </FieldRow>
-
-        <FieldRow label="Data Retention">
-          <SelectInput {...register('retention')}>
-            <option value="3_months">3 Months</option>
-            <option value="6_months">6 Months</option>
-            <option value="12_months">12 Months</option>
-            <option value="24_months">24 Months</option>
-            <option value="forever">Forever</option>
-          </SelectInput>
-        </FieldRow>
-
-        <FieldRow label="Image Storage Quality">
-          <SelectInput {...register('imageQuality')}>
-            <option value="high">High (Original)</option>
-            <option value="medium">Medium (Compressed)</option>
-            <option value="low">Low (Thumbnail Only)</option>
-          </SelectInput>
-        </FieldRow>
-
-        <div className="space-y-1">
-          <Controller control={control} name="autoCleanup"
-            render={({ field }) => (
-              <ToggleRow
-                label="Auto Cleanup"
-                sub="Remove archived data to save storage"
-                checked={field.value}
-                onChange={field.onChange}
-              />
-            )}
-          />
-        </div>
-
-        <Button variant="primary" type="submit" loading={isPending}>Save Settings</Button>
-      </form>
-    </Card>
-  )
-}
-
-// ── System Information card ──────────────────────────────────────────────────
-
-function SystemInfoCard() {
-  const INFO_ROWS = [
-    { label: 'AI Credits Used',      value: '7,200 / 10,000' },
-    { label: 'Member Since',         value: 'Apr 15, 2026'   },
-    { label: 'Last System Update',   value: 'May 7, 2026, 10:30 AM' },
-    { label: 'Version',              value: 'v1.4.0'         },
-  ]
-
-  return (
-    <Card title="System Information">
-      <div className="space-y-3">
-        {/* Current Plan */}
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-text-secondary">Current Plan</span>
-          <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-semibold text-primary-700">Pro</span>
-        </div>
-
-        {INFO_ROWS.map(({ label, value }) => (
-          <div key={label} className="flex items-center justify-between text-sm">
-            <span className="text-text-secondary">{label}</span>
-            <span className="font-medium text-text-primary">{value}</span>
-          </div>
-        ))}
-
-        <div className="pt-1">
-          <Button variant="outline" icon={RefreshCw} className="w-full justify-center">
-            Check for Updates
-          </Button>
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-// ── Placeholder tab ──────────────────────────────────────────────────────────
-
-function PlaceholderTab({ icon: Icon, name }) {
-  return (
-    <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 rounded-card border border-border-default bg-white p-10 text-center shadow-card">
-      {Icon && <Icon size={36} className="text-gray-300" />}
-      <p className="text-base font-medium text-text-secondary">{name}</p>
-      <p className="text-sm text-text-tertiary">This section is coming soon.</p>
-    </div>
-  )
-}
-
-// ── Tab definitions ──────────────────────────────────────────────────────────
-
-const TABS = [
-  { id: 'ai',           label: 'AI & Analysis',  icon: Brain        },
-  { id: 'integrations', label: 'Integrations',   icon: Link2        },
-  { id: 'competitors',  label: 'Competitors',    icon: BarChart2    },
-  { id: 'notifications',label: 'Notifications',  icon: Bell         },
-  { id: 'system',       label: 'System',         icon: Server       },
-  { id: 'api',          label: 'API & Webhooks', icon: Code2        },
-  { id: 'billing',      label: 'Billing',        icon: CreditCard   },
-]
-
-// ── Main page ────────────────────────────────────────────────────────────────
-
 export default function SettingsPage() {
-  const [activeTab, setActiveTab] = useState('ai')
-  const currentTab = TABS.find((t) => t.id === activeTab)
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+
+  const requested = params.get('tab') ?? 'general'
+  const tabId = LEGACY_TABS[requested] ?? requested
+  const current = SECTIONS.find((s) => s.id === tabId && s.render) ?? SECTIONS[0]
+
+  const select = (item) => {
+    if (item.to) navigate(item.to)
+    else setParams(item.id === 'general' ? {} : { tab: item.id }, { replace: true })
+  }
 
   return (
     <div className="space-y-5">
-      <Breadcrumb />
+      <PageHeader
+        title="Settings"
+        subtitle="Manage your account, preferences, and system configuration."
+      />
 
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold text-text-primary">Settings</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Manage your AI model, analysis preferences, and system configurations.
-        </p>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <nav
+          aria-label="Settings sections"
+          className="rounded-card border border-border-default bg-white p-2 shadow-card lg:sticky lg:top-4"
+        >
+          <div className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+            {SECTIONS.map((item) => (
+              <MenuItem key={item.id} item={item} active={item.id === current.id} onSelect={select} />
+            ))}
+          </div>
+        </nav>
+
+        <div className="min-w-0">{current.render()}</div>
       </div>
-
-      {/* Tab bar */}
-      <div className="overflow-x-auto">
-        <div className="flex min-w-max border-b border-border-default">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              <tab.icon size={14} />
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Tab content */}
-      {activeTab === 'ai' ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          {/* Col 1 */}
-          <div className="space-y-6">
-            <AIModelCard />
-            <AnalysisQueueCard />
-          </div>
-
-          {/* Col 2 */}
-          <div className="space-y-6">
-            <AnalysisPrefsCard />
-            <ExportSettingsCard />
-          </div>
-
-          {/* Col 3 */}
-          <div className="space-y-6">
-            <DataProcessingCard />
-            <SystemInfoCard />
-          </div>
-        </div>
-      ) : (
-        <PlaceholderTab icon={currentTab?.icon} name={currentTab?.label} />
-      )}
     </div>
   )
 }

@@ -79,7 +79,7 @@ const Table = forwardRef(function Table(
     right:  'text-right',
   }
 
-  const CELL_PAD = density === 'compact' ? 'py-2 px-3' : 'py-2.5 px-4'
+  const CELL_PAD = density === 'compact' ? 'py-2 px-3' : 'py-3 px-4'
   const HEAD_PAD = density === 'compact' ? 'py-2.5 px-3' : 'py-3 px-4'
 
   return (
@@ -94,7 +94,7 @@ const Table = forwardRef(function Table(
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm" role="grid">
           <thead>
-            <tr className="border-b border-border-default bg-gray-50">
+            <tr className="border-b border-border-default bg-slate-50/80">
               {/* Checkbox column */}
               {hasSelection && (
                 <th className={cn('w-10 shrink-0', HEAD_PAD)}>
@@ -116,7 +116,7 @@ const Table = forwardRef(function Table(
                   style={col.width && !col.width.startsWith('w-') ? { width: col.width } : undefined}
                   className={cn(
                     HEAD_PAD,
-                    'text-[11px] font-semibold uppercase tracking-wide text-text-tertiary',
+                    'text-xs font-semibold text-slate-600',
                     ALIGN_CLS[col.align ?? 'left'],
                     col.hideOn && HIDE_CLS[col.hideOn],
                     col.sortable && 'cursor-pointer select-none hover:text-text-primary',
@@ -172,7 +172,7 @@ const Table = forwardRef(function Table(
                     className={cn(
                       'transition-colors',
                       onRowClick && 'cursor-pointer',
-                      hover && !isSelected && 'hover:bg-gray-50',
+                      hover && !isSelected && 'hover:bg-primary-50/40',
                       striped && rowIdx % 2 === 1 && !isSelected && 'bg-gray-50/50',
                       isSelected && 'bg-primary-50',
                     )}

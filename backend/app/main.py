@@ -22,6 +22,36 @@ from app.routers import removed_ads as removed_ads_router
 from app.routers import ai_recommend as ai_recommend_router
 from app.routers import facebook_ads as facebook_ads_router
 from app.routers import facebook_performance as facebook_perf_router
+from app.routers import users as users_router
+from app.routers import automated_reports as automated_reports_router
+
+
+async def _ensure_user_permissions_column():
+    """Same changes as migrations m3h4i5j6k7l8 and n4i5j6k7l8m9, applied
+    idempotently at startup: the User model reads users.permissions and
+    users.username, so login would fail on a database where the migrations
+    have not been run yet."""
+    from sqlalchemy import text
+    from app.database import engine
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS permissions JSONB"))
+            await conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(50)"))
+            await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)"))
+    except Exception as exc:  # never block startup on this
+        print(f"[startup] Could not ensure users.permissions/username columns: {exc}")
+
+
+async def _ensure_automated_report_tables():
+    """Same tables as migration o5j6k7l8m9n0, created at startup if missing."""
+    from app.database import Base, engine
+    from app.models.automated_report import AlertRule, AutomatedReport, ReportDelivery
+    try:
+        async with engine.begin() as conn:
+            await conn.run_sync(lambda sync: Base.metadata.create_all(
+                sync, tables=[AutomatedReport.__table__, ReportDelivery.__table__, AlertRule.__table__]))
+    except Exception as exc:  # never block startup on this
+        print(f"[startup] Could not ensure automated report tables: {exc}")
 
 
 @asynccontextmanager
@@ -32,11 +62,16 @@ async def lifespan(app: FastAPI):
     info = get_provider_info()
     print(f"[startup] Environment: {settings.ENVIRONMENT}")
     print(f"[startup] AI provider: {info['provider']} ({info['model']})")
+    await _ensure_user_permissions_column()
+    await _ensure_automated_report_tables()
     await start_scheduler()
     await start_fb_scheduler()
+    from app.services.automation_service import start_automation, stop_automation
+    await start_automation()
     yield
     await stop_scheduler()
     await stop_fb_scheduler()
+    await stop_automation()
     await stop_scheduler()
     print("[shutdown] Goodbye.")
 
@@ -77,6 +112,8 @@ app.include_router(removed_ads_router.router, prefix="/api")
 app.include_router(ai_recommend_router.router, prefix="/api")
 app.include_router(facebook_ads_router.router, prefix="/api")
 app.include_router(facebook_perf_router.router, prefix="/api")
+app.include_router(users_router.router, prefix="/api")
+app.include_router(automated_reports_router.router, prefix="/api")
 
 
 @app.get("/")

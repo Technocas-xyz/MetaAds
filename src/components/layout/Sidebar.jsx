@@ -1,187 +1,171 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
+  Megaphone,
+  Layers,
   Users2,
-  BookImage,
+  BarChart3,
+  FileText,
+  Bell,
+  Link2,
+  UserCog,
+  Mail,
+  Settings,
+  Search,
+  Trash2,
   Brain,
+  Inbox,
+  AlertTriangle,
   Anchor,
   Compass,
-  Gift,
+  Tag,
+  Wand2,
   Sparkles,
   Lightbulb,
-  ClipboardCheck,
   TrendingUp,
-  FileText,
-  Megaphone,
   RefreshCcw,
   ScrollText,
   Target,
-  Inbox,
-  AlertTriangle,
-  Settings,
-  Users,
+  Zap,
+  Database,
+  ClipboardCheck,
   Activity,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Zap,
+  LayoutGrid,
   X,
-  Radar,
-  Trash2,
-  Database,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import useUIStore from '../../store/useUIStore'
+import useAuthStore from '../../store/useAuthStore'
+import { canOpenPath } from '../../lib/access'
 
 // ── Design tokens (sidebar-specific) ────────────────────────────────────────
-const SIDEBAR_W  = 'w-56'       // 224px at 16px root
+const SIDEBAR_W   = 'w-56'      // 224px at 16px root — keep in sync with AppShell
 const SIDEBAR_W_C = 'w-14'      // 56px collapsed
 
 // ── Nav data ─────────────────────────────────────────────────────────────────
-// Ordered as the workflow runs: collect competitor ads → analyse them →
-// review what the AI is unsure about → turn patterns into decisions →
-// compare with our own ads → act on it → admin.
-const NAV_GROUPS = [
+// Main navigation, grouped and ordered as in the product design.
+const MAIN_GROUPS = [
   {
-    id: 'dashboard',
-    label: 'Overview',
+    label: 'Workspace',
     items: [
-      { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+      { label: 'Dashboard',      to: '/dashboard',   icon: LayoutDashboard },
+      { label: 'My Ads',         to: '/my-ads',      icon: Megaphone, end: true },
+      { label: 'Competitor Ads', to: '/ads',         icon: Layers },
+      { label: 'Competitors',    to: '/competitors', icon: Users2 },
+      { label: 'Analytics',      to: '/analytics',   icon: BarChart3 },
+      { label: 'Reports',        to: '/reports',     icon: FileText },
     ],
   },
   {
-    id: 'competitors',
-    label: 'Competitors',
-    items: [
-      { label: 'Competitors',   to: '/competitors',         icon: Users2 },
-      { label: 'Ad Scraper',    to: '/scraper/competitors', icon: Radar },
-      { label: 'Ads Library',   to: '/ads',                 icon: BookImage },
-      { label: 'Removed Ads',   to: '/removed-ads',         icon: Trash2 },
-    ],
-  },
-  {
-    id: 'analysis',
-    label: 'Analysis',
-    items: [
-      { label: 'AI Analysis',   to: '/ai-analysis',         icon: Brain },
-    ],
-  },
-  {
-    id: 'review',
-    label: 'Review',
-    items: [
-      { label: 'Review Queue',   to: '/review',         icon: Inbox },
-      { label: 'Low Confidence', to: '/low-confidence', icon: AlertTriangle },
-    ],
-  },
-  {
-    id: 'intelligence',
     label: 'Intelligence',
     items: [
-      { label: 'Hook Library',             to: '/hooks',              icon: Anchor },
-      { label: 'Angle Library',            to: '/angles',             icon: Compass },
-      { label: 'Offer Library',            to: '/offers',             icon: Gift },
-      { label: 'AI Recommendation',        to: '/ai-recommendation',  icon: Sparkles },
-      { label: 'Creative Recommendations', to: '/recommendations',    icon: Lightbulb },
-      { label: 'Performance Intelligence', to: '/performance',        icon: TrendingUp },
-      { label: 'Learning Loop',            to: '/learning-loop',      icon: RefreshCcw },
-      { label: 'Insight Log',              to: '/insight-log',        icon: ScrollText },
-      { label: 'Prediction Accuracy',      to: '/prediction-accuracy', icon: Target },
+      { label: 'Ad Discovery',       to: '/scraper/competitors', icon: Search },
+      { label: 'Removed Ads',        to: '/removed-ads',         icon: Trash2 },
+      { label: 'AI Analysis',        to: '/ai-analysis',         icon: Sparkles },
+      { label: 'Review Queue',       to: '/review',              icon: Inbox },
+      { label: 'Hook Library',       to: '/hooks',               icon: Anchor },
+      { label: 'Angle Library',      to: '/angles',              icon: Compass },
+      { label: 'Offer Library',      to: '/offers',              icon: Tag },
+      { label: 'AI Recommendations', to: '/ai-recommendation',   icon: Wand2 },
     ],
   },
   {
-    id: 'own-ads',
-    label: 'Own Ads',
+    label: 'Management',
     items: [
-      { label: 'Own Ads Performance', to: '/facebook/performance', icon: TrendingUp },
-      { label: 'My Ads',              to: '/my-ads',               icon: Zap },
-      { label: 'FB API Explorer',     to: '/facebook/explorer',    icon: Database },
-    ],
-  },
-  {
-    id: 'workflows',
-    label: 'Workflows',
-    items: [
-      { label: 'Creative Review & QA', to: '/creative-review', icon: ClipboardCheck },
-      { label: 'Creative Briefs',      to: '/briefs',          icon: FileText },
-      { label: 'Campaigns',            to: '/campaigns',       icon: Megaphone },
-    ],
-  },
-  {
-    id: 'system',
-    label: 'System',
-    items: [
-      { label: 'Settings',      to: '/settings',      icon: Settings },
-      { label: 'Users',         to: '/users',         icon: Users },
-      { label: 'Activity Logs', to: '/activity-logs', icon: Activity },
+      { label: 'Users & Access', to: '/users',        icon: UserCog },
+      { label: 'Automated Reports', to: '/reports/automated', icon: Mail },
+      { label: 'Alerts',         to: '/alerts',       icon: Bell },
+      { label: 'Integrations',   to: '/integrations', icon: Link2 },
+      { label: 'Settings',       to: '/settings',     icon: Settings },
     ],
   },
 ]
 
+// Every other page of the app stays one click away under "More tools".
+const MORE_GROUPS = [
+  {
+    label: 'Insights',
+    items: [
+      { label: 'Low Confidence',           to: '/low-confidence',      icon: AlertTriangle },
+      { label: 'Creative Recommendations', to: '/recommendations',     icon: Lightbulb },
+      { label: 'Performance Intelligence', to: '/performance',         icon: TrendingUp },
+      { label: 'Learning Loop',            to: '/learning-loop',       icon: RefreshCcw },
+      { label: 'Insight Log',              to: '/insight-log',         icon: ScrollText },
+      { label: 'Prediction Accuracy',      to: '/prediction-accuracy', icon: Target },
+    ],
+  },
+  {
+    label: 'Own ads',
+    items: [
+      { label: 'Own Ads Performance', to: '/facebook/performance', icon: TrendingUp },
+      { label: 'Brand Ad Library',    to: '/my-ads/library',       icon: Zap },
+      { label: 'FB API Explorer',     to: '/facebook/explorer',    icon: Database },
+    ],
+  },
+  {
+    label: 'Workflows',
+    items: [
+      { label: 'Creative Review & QA', to: '/creative-review', icon: ClipboardCheck },
+      { label: 'Creative Briefs',      to: '/briefs',          icon: Brain },
+      { label: 'Campaigns',            to: '/campaigns',       icon: Megaphone },
+      { label: 'Activity Logs',        to: '/activity-logs',   icon: Activity },
+    ],
+  },
+]
+
+const MORE_PATHS = MORE_GROUPS.flatMap((g) => g.items.map((i) => i.to))
+
+/** Groups with only the pages this user may open (empty groups dropped). */
+function useAllowedGroups(groups) {
+  const user = useAuthStore((s) => s.user)
+  return groups
+    .map((g) => ({ ...g, items: g.items.filter((i) => canOpenPath(user, i.to)) }))
+    .filter((g) => g.items.length > 0)
+}
+
 // ── Logo ─────────────────────────────────────────────────────────────────────
 function LogoMark({ size = 36 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="droplet-gradient" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stopColor="#14B8A6" />
-          <stop offset="100%" stopColor="#6366F1" />
-        </linearGradient>
-        <linearGradient id="droplet-inner" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stopColor="#ffffff" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.15" />
-        </linearGradient>
-      </defs>
-      {/* Outer droplet */}
-      <path
-        d="M18 3C18 3 7 13.8 7 21C7 27.627 11.925 32 18 32C24.075 32 29 27.627 29 21C29 13.8 18 3 18 3Z"
-        fill="url(#droplet-gradient)"
-      />
-      {/* Inner highlight */}
-      <path
-        d="M18 24C16.343 24 15 22.657 15 21C15 19.2 16.8 17 18 15C19.2 17 21 19.2 21 21C21 22.657 19.657 24 18 24Z"
-        fill="url(#droplet-inner)"
-      />
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect x="4"  y="17" width="6" height="11" rx="1.5" fill="#FFFFFF" fillOpacity="0.75" />
+      <rect x="13" y="11" width="6" height="17" rx="1.5" fill="#FFFFFF" fillOpacity="0.9" />
+      <rect x="22" y="4"  width="6" height="24" rx="1.5" fill="#FFFFFF" />
     </svg>
   )
 }
 
 // ── NavItem ───────────────────────────────────────────────────────────────────
-function NavItem({ item, collapsed, onNavigate }) {
-  const { label, to, icon: Icon } = item
+function NavItem({ item, collapsed, onNavigate, small = false }) {
+  const { label, to, icon: Icon, end } = item
 
   return (
     <NavLink
       to={to}
+      end={end}
       title={collapsed ? label : undefined}
       aria-label={label}
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'group relative flex items-center rounded-md text-[13px] font-medium outline-none',
+          'group relative flex items-center rounded-lg font-medium outline-none',
           'transition-colors duration-150',
-          'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1 focus-visible:ring-offset-bg-sidebar',
-          collapsed ? 'mx-1 justify-center py-2' : 'gap-2.5 px-2.5 py-[7px]',
+          'focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1',
+          small ? 'text-[12.5px]' : 'text-[13.5px]',
+          collapsed ? 'mx-1 justify-center py-2.5' : cn('gap-2.5 px-3', small ? 'py-1.5' : 'py-[7px]'),
           isActive
-            ? 'bg-white/10 text-white'
-            : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+            ? 'bg-primary-600 text-white shadow-sm shadow-primary-600/30'
+            : 'text-slate-600 hover:bg-primary-50 hover:text-primary-700'
         )
       }
     >
       {({ isActive }) => (
         <>
-          {/* Active marker */}
-          <span
-            aria-hidden="true"
-            className={cn(
-              'absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r-full bg-primary-400',
-              'origin-center transition-transform duration-200',
-              isActive ? 'scale-y-100' : 'scale-y-0'
-            )}
-          />
           <Icon
-            size={16}
-            className={cn('shrink-0 transition-colors', isActive ? 'text-primary-300' : 'text-slate-500 group-hover:text-slate-300')}
+            size={small ? 15 : 17}
+            className={cn('shrink-0 transition-colors', isActive ? 'text-white' : 'text-slate-500 group-hover:text-primary-600')}
             aria-hidden="true"
           />
 
@@ -206,41 +190,52 @@ function NavItem({ item, collapsed, onNavigate }) {
   )
 }
 
-// ── NavGroup ──────────────────────────────────────────────────────────────────
-function NavGroup({ group, collapsed, closed, onToggle, onNavigate }) {
+// ── "More tools" section ─────────────────────────────────────────────────────
+function MoreTools({ collapsed, onNavigate }) {
   const { pathname } = useLocation()
-  const hasActive = group.items.some((i) => pathname === i.to || pathname.startsWith(i.to + '/'))
-  // Never hide the section the user is currently in.
-  const folded = !collapsed && closed && !hasActive
+  const { navGroupsClosed, toggleNavGroup } = useUIStore()
+  const inMore = MORE_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'))
+  // Stored flag means "opened by the user"; the section is folded by default
+  // and always open while the user is on one of its pages.
+  const open = collapsed || inMore || !!navGroupsClosed?.more_open
+  const groups = useAllowedGroups(MORE_GROUPS)
+  if (groups.length === 0) return null
 
   return (
-    <div>
-      {collapsed ? (
-        <div className="mx-3 my-2 border-t border-white/10" />
-      ) : (
+    <div className="mt-2 border-t border-border-default pt-2">
+      {!collapsed && (
         <button
           type="button"
-          onClick={onToggle}
-          aria-expanded={!folded}
-          className="mb-0.5 mt-3 flex w-full items-center justify-between rounded px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 outline-none transition-colors hover:text-slate-300 focus-visible:ring-2 focus-visible:ring-primary-500"
+          onClick={() => toggleNavGroup('more_open')}
+          aria-expanded={open}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] font-medium text-slate-600 outline-none transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-primary-500"
         >
-          {group.label}
+          <LayoutGrid size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
+          <span className="flex-1 text-left">More tools</span>
           <ChevronDown
-            size={12}
+            size={14}
             aria-hidden="true"
-            className={cn('transition-transform duration-200', folded && '-rotate-90')}
+            className={cn('text-slate-400 transition-transform duration-200', !open && '-rotate-90')}
           />
         </button>
       )}
-      <div
-        className={cn(
-          'grid transition-[grid-template-rows] duration-200 ease-out',
-          folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'
-        )}
-      >
-        <div className={cn("min-w-0 space-y-px", folded ? "overflow-hidden" : "overflow-visible")}>
-          {group.items.map((item) => (
-            <NavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+      <div className={cn('grid transition-[grid-template-rows] duration-200 ease-out', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+        <div className={cn('min-w-0', open ? 'overflow-visible' : 'overflow-hidden')}>
+          {groups.map((group) => (
+            <div key={group.label} className="mt-1">
+              {collapsed ? (
+                <div className="mx-3 my-2 border-t border-border-default" />
+              ) : (
+                <p className="px-3 pb-0.5 pt-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
+                  {group.label}
+                </p>
+              )}
+              <div className="space-y-px">
+                {group.items.map((item) => (
+                  <NavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} small />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>
@@ -250,13 +245,15 @@ function NavGroup({ group, collapsed, closed, onToggle, onNavigate }) {
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 export default function Sidebar({ mobile = false, onClose }) {
-  const { sidebarCollapsed, toggleCollapse, navGroupsClosed, toggleNavGroup } = useUIStore()
+  const { sidebarCollapsed, toggleCollapse } = useUIStore()
   const collapsed = mobile ? false : sidebarCollapsed
+  const onNavigate = mobile ? onClose : undefined
+  const mainGroups = useAllowedGroups(MAIN_GROUPS)
 
   return (
     <aside
       className={cn(
-        'flex h-full flex-col bg-bg-sidebar transition-[width] duration-200',
+        'flex h-full flex-col border-r border-border-default bg-bg-sidebar transition-[width] duration-200',
         !mobile && 'fixed inset-y-0 left-0 z-30',
         !mobile && (collapsed ? SIDEBAR_W_C : SIDEBAR_W)
       )}
@@ -264,15 +261,15 @@ export default function Sidebar({ mobile = false, onClose }) {
       {/* ── Logo ── */}
       <div
         className={cn(
-          'flex h-14 shrink-0 items-center border-b border-white/10',
-          collapsed && !mobile ? 'justify-center px-0' : 'gap-2.5 px-4'
+          'flex h-[68px] shrink-0 items-center rounded-br-[28px] bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 text-white shadow-sm',
+          collapsed && !mobile ? 'justify-center px-0' : 'gap-2.5 px-5'
         )}
       >
-        <LogoMark size={28} />
+        <LogoMark size={30} />
         {(!collapsed || mobile) && (
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-tight text-white">Decoinks</p>
-            <p className="truncate text-[11px] leading-tight text-slate-400">AI Ads Supervisor</p>
+            <p className="truncate text-[19px] font-bold leading-tight tracking-tight">Decoinks</p>
+            <p className="whitespace-nowrap text-[10.5px] font-medium leading-tight text-white/85">Ad Intelligence Platform</p>
           </div>
         )}
 
@@ -280,7 +277,7 @@ export default function Sidebar({ mobile = false, onClose }) {
         {mobile && onClose && (
           <button
             onClick={onClose}
-            className="ml-auto rounded-lg p-1.5 text-slate-400 outline-none hover:bg-slate-800 hover:text-white focus-visible:ring-2 focus-visible:ring-primary-500"
+            className="ml-auto rounded-lg p-1.5 text-white/80 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white"
             aria-label="Close navigation"
           >
             <X size={18} />
@@ -291,29 +288,34 @@ export default function Sidebar({ mobile = false, onClose }) {
       {/* ── Scrollable nav ── */}
       <nav
         aria-label="Main navigation"
-        className={cn('flex-1 overflow-y-auto px-2 pb-3', collapsed ? 'scrollbar-hide' : 'scrollbar-dark')}
+        className={cn('flex-1 overflow-y-auto px-2.5 pb-3 pt-3', collapsed ? 'scrollbar-hide' : 'scrollbar-dark')}
       >
-        {NAV_GROUPS.map((group) => (
-          <NavGroup
-            key={group.id}
-            group={group}
-            collapsed={collapsed}
-            closed={!!navGroupsClosed?.[group.id]}
-            onToggle={() => toggleNavGroup(group.id)}
-            onNavigate={mobile ? onClose : undefined}
-          />
+        {mainGroups.map((group, gi) => (
+          <div key={group.label} className={cn(gi > 0 && 'mt-2 border-t border-border-default pt-2')}>
+            {!collapsed && (
+              <p className="px-3 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {group.label}
+              </p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => (
+                <NavItem key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+              ))}
+            </div>
+          </div>
         ))}
+        <MoreTools collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
 
       {/* ── Collapse toggle (desktop only) ── */}
       {!mobile && (
-        <div className={cn('shrink-0 border-t border-white/10 p-2', collapsed && 'flex justify-center')}>
+        <div className={cn('shrink-0 border-t border-border-default p-2', collapsed && 'flex justify-center')}>
           <button
             onClick={toggleCollapse}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             className={cn(
-              'flex items-center gap-2 rounded-md py-1.5 text-slate-400 outline-none',
-              'transition-colors hover:bg-white/5 hover:text-white',
+              'flex items-center gap-2 rounded-lg py-1.5 text-slate-500 outline-none',
+              'transition-colors hover:bg-slate-100 hover:text-text-primary',
               'focus-visible:ring-2 focus-visible:ring-primary-500',
               collapsed ? 'justify-center px-2' : 'w-full px-2.5'
             )}

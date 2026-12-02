@@ -45,7 +45,16 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <App />
-          <Toaster position="top-right" />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              style: {
+                background: 'rgb(var(--bg-card))',
+                color: 'rgb(var(--text-primary))',
+                border: '1px solid rgb(var(--border-default))',
+              },
+            }}
+          />
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>

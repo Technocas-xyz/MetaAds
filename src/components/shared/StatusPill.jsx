@@ -9,8 +9,8 @@ import { cn } from '../../lib/utils'
 
 const STATUS_MAP = {
   // Ad / campaign
-  Active:    'bg-green-100   text-green-700',
-  Paused:    'bg-amber-100   text-amber-700',
+  Active:    'bg-green-50    text-green-700',
+  Paused:    'bg-slate-100   text-slate-600',
   Removed:   'bg-red-100     text-red-700',
   Archived:  'bg-gray-100    text-gray-600',
   Draft:     'bg-gray-100    text-gray-600',
@@ -50,12 +50,13 @@ export default function StatusPill({ status, size = 'sm', dot = false, className
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 font-semibold',
+        'inline-flex items-center gap-1.5 font-semibold',
         SIZE_MAP[size] ?? SIZE_MAP.sm,
         colorCls,
         className
       )}
     >
+      {status && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />}
       {status ?? '—'}
     </span>
   )

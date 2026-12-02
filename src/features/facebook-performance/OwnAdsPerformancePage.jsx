@@ -14,7 +14,7 @@ const WINNER_LABELS = {
   lowest_cost_per_convo: { label: 'Lowest Cost/Conversation', icon: DollarSign, color: 'text-green-600 bg-green-50' },
   best_ctr: { label: 'Best CTR', icon: TrendingUp, color: 'text-purple-600 bg-purple-50' },
   best_conversation_quality: { label: 'Best Conversation Quality', icon: MessageSquare, color: 'text-teal-600 bg-teal-50' },
-  best_low_budget: { label: 'Best Low-Budget Performer', icon: DollarSign, color: 'text-indigo-600 bg-indigo-50' },
+  best_low_budget: { label: 'Best Low-Budget Performer', icon: DollarSign, color: 'text-primary-600 bg-primary-50' },
 }
 
 export default function OwnAdsPerformancePage() {

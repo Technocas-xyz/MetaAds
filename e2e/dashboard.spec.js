@@ -10,13 +10,13 @@ test.describe('Dashboard', () => {
   })
 
   test('renders the main heading / page title', async ({ page }) => {
-    const heading = page.getByRole('heading', { name: /dashboard/i }).first()
+    const heading = page.getByRole('heading', { name: /performance overview/i }).first()
     await expect(heading).toBeVisible({ timeout: 5000 })
   })
 
   test('renders KPI cards', async ({ page }) => {
     // At least one card with a numeric value should appear
-    const kpiValues = page.locator('[class*="text-3xl"]')
+    const kpiValues = page.locator('p.tabular-nums')
     await expect(kpiValues.first()).toBeVisible({ timeout: 5000 })
   })
 

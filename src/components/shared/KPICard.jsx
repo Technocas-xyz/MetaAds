@@ -47,7 +47,7 @@ export default function KPICard({
       {Icon && (
         <div
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg',
+            'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
             iconCls
           )}
           aria-hidden="true"
@@ -59,7 +59,7 @@ export default function KPICard({
       {/* Text */}
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium text-text-secondary">{title}</p>
-        <p className="mt-0.5 text-2xl font-bold tracking-tight text-text-primary">
+        <p className="mt-0.5 text-[1.6rem] font-bold leading-tight tracking-tight text-text-primary">
           {typeof value === 'number' ? value.toLocaleString() : (value ?? '—')}
         </p>
         {subtitle && (
@@ -68,15 +68,19 @@ export default function KPICard({
         {trend && (
           <div
             className={cn(
-              'mt-1.5 flex items-center gap-1 text-xs font-medium',
-              isUp ? 'text-success-600' : 'text-danger-600'
+              'mt-1.5 flex flex-wrap items-center gap-1 text-[11px] font-semibold'
             )}
           >
-            <TrendIcon size={12} aria-hidden="true" />
-            <span>
+            <span
+              className={cn(
+                'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5',
+                isUp ? 'bg-success-50 text-success-600' : 'bg-danger-50 text-danger-600'
+              )}
+            >
+              <TrendIcon size={12} aria-hidden="true" />
               {isUp ? '+' : '−'}{Math.abs(trend.value)}%
-              {trend.label && <span className="ml-1 font-normal text-text-tertiary">{trend.label}</span>}
             </span>
+            {trend.label && <span className="font-normal text-text-tertiary">{trend.label}</span>}
           </div>
         )}
       </div>
@@ -84,7 +88,7 @@ export default function KPICard({
   )
 
   const base = cn(
-    'rounded-card border border-border-default bg-white p-5 shadow-card transition-shadow',
+    'rounded-card border border-border-default bg-white p-4 shadow-card transition-shadow',
     onClick && 'cursor-pointer hover:shadow-card-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
     className
   )

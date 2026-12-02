@@ -4,7 +4,7 @@
  *
  * @example
  * // Number array
- * <SparkLine data={[12, 18, 14, 22, 20, 25, 30]} color="#4F46E5" />
+ * <SparkLine data={[12, 18, 14, 22, 20, 25, 30]} color="#1F5AE8" />
  *
  * // Object array
  * <SparkLine data={[{value:12},{value:18}]} width={80} height={32} color="green" />
@@ -19,14 +19,14 @@ import {
 import { cn } from '../../lib/utils'
 
 const COLOR_MAP = {
-  indigo: '#4F46E5',
+  indigo: '#1F5AE8',
   green:  '#16A34A',
   red:    '#DC2626',
   amber:  '#D97706',
   blue:   '#2563EB',
   purple: '#7C3AED',
   teal:   '#0D9488',
-  gray:   '#94A3B8',
+  gray:   'rgb(var(--text-tertiary))',
 }
 
 export default function SparkLine({

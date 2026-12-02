@@ -1,100 +1,103 @@
-import { SlidersHorizontal } from 'lucide-react'
-import DateRangePicker from '../../../components/ui/DateRangePicker'
-import Button from '../../../components/ui/Button'
+import { Search, X, ChevronDown } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { NICHES, WINNING_DAY_OPTIONS, DEFAULT_WINNING_DAYS } from '../../../lib/constants'
 
-function NativeSelect({ label, value, onChange, children }) {
+/** Pill select with an inline gray prefix ("Status: All"), matching the Competitor Ads filter row. */
+function PrefixSelect({ prefix, value, onChange, children }) {
   return (
-    <div className="flex items-center gap-2">
-      {label && (
-        <span className="whitespace-nowrap text-xs font-medium text-text-secondary">
-          {label}
-        </span>
+    <label
+      className={cn(
+        'relative inline-flex h-9 items-center rounded-btn border border-border-default bg-white pl-3 shadow-sm',
+        'text-sm transition-colors hover:bg-slate-50 focus-within:ring-2 focus-within:ring-primary-500'
       )}
+    >
+      <span className="whitespace-nowrap text-text-secondary">{prefix}:</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(
-          'h-9 rounded-btn border border-border-default bg-white',
-          'px-3 pr-8 text-sm text-text-primary shadow-sm',
-          'appearance-none focus:outline-none focus:ring-2 focus:ring-primary-500',
-          'cursor-pointer hover:bg-gray-50',
-        )}
+        aria-label={prefix}
+        className="h-full cursor-pointer appearance-none bg-transparent pl-1 pr-8 font-medium text-text-primary focus:outline-none"
       >
         {children}
       </select>
-    </div>
+      <ChevronDown size={14} className="pointer-events-none absolute right-2.5 text-text-tertiary" aria-hidden="true" />
+    </label>
   )
 }
 
-export default function FilterBar({ filters, onChange, onClear }) {
+export default function FilterBar({ filters, onChange, onClear, search = '', onSearchChange }) {
   const set = (key) => (val) => onChange({ ...filters, [key]: val })
-  const hasActive = Object.entries(filters).some(
+  const hasActive = !!search || Object.entries(filters).some(
     ([k, v]) => v !== '' && v !== null && v !== undefined && !(k === 'winningDays' && v === DEFAULT_WINNING_DAYS)
   )
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-card border border-border-default bg-white px-4 py-3 shadow-card">
-      {/* Date range */}
-      <div className="flex items-center gap-2">
-        <span className="whitespace-nowrap text-xs font-medium text-text-secondary">
-          Data shown as of
-        </span>
-        <DateRangePicker onChange={set('dateRange')} />
-      </div>
+    <div className="flex flex-wrap items-center gap-2.5">
+      {onSearchChange && (
+        <div className="relative w-full sm:w-64">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search competitor or website..."
+            aria-label="Search competitors"
+            className="h-9 w-full rounded-btn border border-border-default bg-white pl-9 pr-8 text-sm text-text-primary shadow-sm placeholder:text-text-tertiary focus:outline-none focus:ring-2 focus:ring-primary-500"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-text-tertiary hover:text-text-primary"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+      )}
 
-      <div className="h-4 w-px bg-border-default" aria-hidden="true" />
-
-      {/* Status */}
-      <NativeSelect value={filters.status ?? ''} onChange={set('status')}>
-        <option value="">All Status</option>
+      <PrefixSelect prefix="Status" value={filters.status ?? ''} onChange={set('status')}>
+        <option value="">All</option>
         <option value="Active">Active</option>
         <option value="Paused">Paused</option>
         <option value="Inactive">Inactive</option>
-      </NativeSelect>
+      </PrefixSelect>
 
-      {/* Priority Tier */}
-      <NativeSelect value={filters.priorityTier ?? ''} onChange={set('priorityTier')}>
-        <option value="">All Tiers</option>
+      <PrefixSelect prefix="Priority" value={filters.priorityTier ?? ''} onChange={set('priorityTier')}>
+        <option value="">All</option>
         <option value="High">High</option>
         <option value="Medium">Medium</option>
         <option value="Low">Low</option>
-      </NativeSelect>
+      </PrefixSelect>
 
-      {/* Niche */}
-      <NativeSelect value={filters.niche ?? ''} onChange={set('niche')}>
-        <option value="">All Niches</option>
+      <PrefixSelect prefix="Niche" value={filters.niche ?? ''} onChange={set('niche')}>
+        <option value="">All</option>
         {NICHES.map((n) => (
           <option key={n.value} value={n.value}>{n.label}</option>
         ))}
-      </NativeSelect>
+      </PrefixSelect>
 
       {/* Winning threshold — recalculates Winning Ads count and % */}
-      <NativeSelect
-        label="Winning ads"
+      <PrefixSelect
+        prefix="Winning"
         value={filters.winningDays ?? DEFAULT_WINNING_DAYS}
         onChange={(v) => set('winningDays')(Number(v))}
       >
         {WINNING_DAY_OPTIONS.map((d) => (
           <option key={d} value={d}>Active {d}+ days</option>
         ))}
-      </NativeSelect>
+      </PrefixSelect>
 
-      {/* Right side */}
-      <div className="ml-auto flex items-center gap-2">
-        {hasActive && (
-          <button
-            onClick={onClear}
-            className="text-xs font-medium text-primary-600 hover:underline focus-visible:outline-none"
-          >
-            Clear filters
-          </button>
-        )}
-        <Button variant="outline" icon={SlidersHorizontal} size="sm">
-          Filters
-        </Button>
-      </div>
+      {hasActive && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="px-1 text-xs font-medium text-primary-600 hover:underline focus-visible:outline-none"
+        >
+          Clear all
+        </button>
+      )}
     </div>
   )
 }

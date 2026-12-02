@@ -17,14 +17,14 @@ import DateRangePicker from '../../components/ui/DateRangePicker'
 const KPI_DATA = [
   { label: 'Total Recommendations', value: '256',   note: 'All time',              icon: Brain,     iconBg: 'bg-primary-50',  iconColor: 'text-primary-600' },
   { label: 'Recommendations Used',  value: '142',   note: '55.5% adoption rate',   icon: CheckCircle,iconBg: 'bg-green-50',   iconColor: 'text-green-600'  },
-  { label: 'Avg ROAS (Used)',        value: '2.87x', note: 'vs 1.62x not used',     icon: TrendingUp, iconBg: 'bg-indigo-50',  iconColor: 'text-indigo-600' },
+  { label: 'Avg ROAS (Used)',        value: '2.87x', note: 'vs 1.62x not used',     icon: TrendingUp, iconBg: 'bg-primary-50',  iconColor: 'text-primary-600' },
   { label: 'High Impact Decisions',  value: '38',    note: 'Score ≥ 80',            icon: Award,      iconBg: 'bg-amber-50',   iconColor: 'text-amber-600'  },
   { label: 'Model Accuracy',         value: '84%',   note: '↑2% this week',         icon: Target,     iconBg: 'bg-purple-50',  iconColor: 'text-purple-600' },
   { label: 'Learning Velocity',      value: '1.32×', note: 'vs last period',        icon: Zap,        iconBg: 'bg-rose-50',    iconColor: 'text-rose-600'   },
 ]
 
 const FUNNEL_STAGES = [
-  { label: 'Recommendations Generated', count: 256, pct: '100%',  width: 100, color: 'from-indigo-500 to-indigo-600' },
+  { label: 'Recommendations Generated', count: 256, pct: '100%',  width: 100, color: 'from-primary-500 to-primary-600' },
   { label: 'Recommendations Reviewed',  count: 186, pct: '72.7%', width: 76,  color: 'from-blue-500 to-blue-600'    },
   { label: 'Recommendations Used',      count: 142, pct: '55.5%', width: 58,  color: 'from-amber-500 to-amber-600'  },
   { label: 'Delivered in Campaigns',    count: 112, pct: '43.8%', width: 44,  color: 'from-green-500 to-green-600'  },
@@ -33,7 +33,7 @@ const FUNNEL_STAGES = [
 const WHAT_LEARNING = [
   { icon: CheckCircle, iconBg: 'bg-green-50',  iconColor: 'text-green-600',  label: 'UGC Videos Outperform',     sub: 'UGC video 15s outperforms static images by 2.1× for DTF products.',       pill: { text: 'Strong Pattern', cls: 'bg-green-100 text-green-700'  } },
   { icon: AlertTriangle,iconBg: 'bg-red-50',   iconColor: 'text-red-500',    label: 'Ad Fatigue Detected',       sub: 'Frequency > 3.5 is increasing CPL by 32% in active campaigns.',           pill: { text: 'Fatigue Detected',cls: 'bg-red-100 text-red-700'    } },
-  { icon: Award,        iconBg: 'bg-indigo-50',iconColor: 'text-indigo-600', label: '15s Format is Winning',     sub: 'UGC videos with benefit hooks at 15s drive the highest conversion rate.',  pill: { text: 'Winning Format',  cls: 'bg-indigo-100 text-indigo-700'} },
+  { icon: Award,        iconBg: 'bg-primary-50',iconColor: 'text-primary-600', label: '15s Format is Winning',     sub: 'UGC videos with benefit hooks at 15s drive the highest conversion rate.',  pill: { text: 'Winning Format',  cls: 'bg-primary-100 text-primary-700'} },
   { icon: Lightbulb,    iconBg: 'bg-purple-50',iconColor: 'text-purple-600', label: 'Free Shipping Drives CVR',  sub: 'Free Shipping $49+ offer shows 41% higher conversion rate vs no offer.',   pill: { text: 'High Impact Offer',cls: 'bg-purple-100 text-purple-700'} },
   { icon: XCircle,      iconBg: 'bg-red-50',   iconColor: 'text-red-500',    label: 'Pain Point Hooks Declining',sub: 'Pain-point hooks converting at 12.1%, 28% below account average.',         pill: { text: 'Avoid Pattern',   cls: 'bg-red-100 text-red-700'    } },
 ]
@@ -176,7 +176,7 @@ function PerfImpactCard() {
           <p className="mb-2 text-center text-xs font-semibold text-text-secondary">ROAS</p>
           <ResponsiveContainer width="100%" height={120}>
             <BarChart data={ROAS_BARS} margin={{ top: 8, right: 4, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" vertical={false} />
               <XAxis dataKey="type" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis domain={[0, 4]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}x`} />
               <Tooltip {...TT} formatter={(v) => [`${v}x`, 'ROAS']} />
@@ -191,7 +191,7 @@ function PerfImpactCard() {
           <p className="mb-2 text-center text-xs font-semibold text-text-secondary">CPA</p>
           <ResponsiveContainer width="100%" height={120}>
             <BarChart data={CPA_BARS} margin={{ top: 8, right: 4, left: -4, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" vertical={false} />
               <XAxis dataKey="type" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis domain={[0, 70]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} />
               <Tooltip {...TT} formatter={(v) => [`$${v}`, 'CPA']} />
@@ -311,7 +311,7 @@ function ModelPerfCard() {
       headerRight={<span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-text-secondary">Last 8 Weeks</span>}
     >
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
-        {[['Accuracy %', '#6366F1'], ['Impact Score', '#22C55E']].map(([l, c]) => (
+        {[['Accuracy %', '#3570F4'], ['Impact Score', '#22C55E']].map(([l, c]) => (
           <span key={l} className="flex items-center gap-1.5 text-[11px] text-text-secondary">
             <span className="h-2 w-4 rounded-sm" style={{ background: c }} /> {l}
           </span>
@@ -319,11 +319,11 @@ function ModelPerfCard() {
       </div>
       <ResponsiveContainer width="100%" height={160}>
         <LineChart data={MODEL_PERF} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" />
           <XAxis dataKey="week" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
           <YAxis domain={[60, 100]} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
           <Tooltip {...TT} formatter={(v, name) => [`${v}%`, name === 'accuracy' ? 'Accuracy' : 'Impact Score']} />
-          <Line type="monotone" dataKey="accuracy" stroke="#6366F1" strokeWidth={2} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="accuracy" stroke="#3570F4" strokeWidth={2} dot={{ r: 3 }} />
           <Line type="monotone" dataKey="impact"   stroke="#22C55E" strokeWidth={2} dot={{ r: 3 }} />
         </LineChart>
       </ResponsiveContainer>

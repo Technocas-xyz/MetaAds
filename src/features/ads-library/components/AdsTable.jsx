@@ -8,6 +8,9 @@ import HookTypeBadge from '../../../components/ui/HookTypeBadge'
 import ConfidenceBadge from '../../../components/ui/ConfidenceBadge'
 import Badge from '../../../components/ui/Badge'
 import EstSpend from '../../../components/ui/EstSpend'
+import PlatformIcon from '../../../components/shared/PlatformIcon'
+import CompetitorAvatar from './CompetitorAvatar'
+import { parsePlatforms } from './adMeta'
 import { cn } from '../../../lib/utils'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -176,18 +179,18 @@ function TableRow({ ad, selected, onSelect, onPreview, expandedId, onToggleExpan
 
         {/* Competitor */}
         <td className="px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span
-              className={cn('h-2 w-2 flex-shrink-0 rounded-full', PLATFORM_DOT[ad.platform] ?? 'bg-gray-400')}
-              title={ad.platform}
-            />
+          <div className="flex items-center gap-2.5">
+            <CompetitorAvatar name={ad.competitor?.name} logo={ad.competitor?.logo_url} size="sm" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-text-primary">{ad.competitor.name}</p>
+              <p className="truncate text-sm font-semibold text-text-primary">{ad.competitor?.name}</p>
               <div className="mt-0.5 flex items-center gap-1">
-                <Badge color={TIER_COLOR[ad.competitor.tier] ?? 'gray'} className="text-[11px]">
-                  T{ad.competitor.tier}
+                {parsePlatforms(ad.platform).map((p) => (
+                  <span key={p} title={p}><PlatformIcon platform={p} size={13} /></span>
+                ))}
+                <Badge color={TIER_COLOR[ad.competitor?.tier] ?? 'gray'} className="text-[11px]">
+                  T{ad.competitor?.tier}
                 </Badge>
-                <span className="text-[11px] text-text-tertiary">{ad.competitor.region}</span>
+                <span className="text-[11px] text-text-tertiary">{ad.competitor?.region}</span>
               </div>
             </div>
           </div>
@@ -481,7 +484,7 @@ export default function AdsTable({
   const someSelected = ads?.some((a) => selectedIds.has(a.id)) && !allSelected
 
   return (
-    <div className="rounded-card border border-border-default bg-white shadow-card">
+    <div className="overflow-hidden rounded-card border border-border-default bg-white shadow-card">
 
       {/* Loading */}
       {isLoading && (
@@ -489,7 +492,7 @@ export default function AdsTable({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-50 bg-gray-50/50">
+                <tr className="border-b border-slate-100 bg-slate-50/80">
                   {COLUMNS.map((c, i) => (
                     <th key={i} className={cn('px-4 py-3 text-left text-xs font-medium text-text-secondary', c.cls)}>
                       {c.label}
@@ -526,7 +529,7 @@ export default function AdsTable({
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-50 bg-gray-50/50">
+                <tr className="border-b border-slate-100 bg-slate-50/80">
                   {/* Select-all header checkbox */}
                   <th className="w-10 px-4 py-3">
                     <input
@@ -541,7 +544,7 @@ export default function AdsTable({
                     <th
                       key={i}
                       className={cn(
-                        'whitespace-nowrap px-4 py-3 text-left text-xs font-medium text-text-secondary',
+                        'whitespace-nowrap px-4 py-3 text-left text-xs font-semibold text-text-secondary',
                         i === COLUMNS.length - 2 && 'text-right',
                         c.cls
                       )}

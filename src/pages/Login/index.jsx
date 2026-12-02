@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import useAuthStore from '../../store/useAuthStore'
+import { effectivePermissions, homePathFor } from '../../lib/access'
+import { mockSignIn } from '../../api/users'
 
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
 
@@ -15,13 +17,21 @@ const MOCK_USERS = {
   'analyst@decoinks.com': { password: 'password', role: 'analyst', name: 'Analyst User' },
 }
 
-function mockLogin(email, password) {
-  const user = MOCK_USERS[email.toLowerCase()]
-  if (!user || user.password !== password) {
-    return { error: 'Invalid email or password' }
+function mockLogin(loginId, password) {
+  const token = btoa(`${loginId}:${Date.now()}`)
+  const user = MOCK_USERS[loginId.trim().toLowerCase()]
+  if (user && user.password === password) {
+    const u = { email: loginId.trim().toLowerCase(), name: user.name, role: user.role }
+    return { token, user: { ...u, permissions: effectivePermissions(u) } }
   }
-  const token = btoa(`${email}:${Date.now()}`)
-  return { token, user: { email, name: user.name, role: user.role } }
+  // Users added on the Users & Access page (until the page is reloaded).
+  const created = mockSignIn(loginId, password)
+  if (created === 'disabled') return { error: 'Account disabled' }
+  if (created) {
+    const { id, email, name, username, role, permissions } = created
+    return { token, user: { id, email, name, username, role, permissions } }
+  }
+  return { error: 'Invalid email/username or password' }
 }
 
 export default function LoginPage() {
@@ -46,7 +56,7 @@ export default function LoginPage() {
         localStorage.setItem('auth_token', data.token)
         setToken(data.token)
         setUser(data.user)
-        navigate('/dashboard', { replace: true })
+        navigate(homePathFor(data.user), { replace: true })
       } catch {
         redirectToAuthentik()
       }
@@ -59,7 +69,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
 
-    if (!email.trim()) { setError('Email is required'); return }
+    if (!email.trim()) { setError('Email or username is required'); return }
     if (!password) { setError('Password is required'); return }
 
     setLoading(true)
@@ -71,7 +81,7 @@ export default function LoginPage() {
         localStorage.setItem('auth_token', result.token)
         setToken(result.token)
         setUser(result.user)
-        navigate('/dashboard', { replace: true })
+        navigate(homePathFor(result.user), { replace: true })
       } else {
         const res = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
           method: 'POST',
@@ -79,11 +89,11 @@ export default function LoginPage() {
           body: JSON.stringify({ email, password }),
         })
         const data = await res.json()
-        if (!res.ok) { setError(data.message || 'Login failed'); setLoading(false); return }
+        if (!res.ok) { setError((typeof data.detail === 'string' && data.detail) || data.message || 'Login failed'); setLoading(false); return }
         localStorage.setItem('auth_token', data.token)
         setToken(data.token)
         setUser(data.user)
-        navigate('/dashboard', { replace: true })
+        navigate(homePathFor(data.user), { replace: true })
       }
     } catch {
       setError('Network error — please try again')
@@ -92,7 +102,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FB] px-4">
+    <div className="min-h-screen flex items-center justify-center bg-bg-app px-4">
       <div className="w-full max-w-md">
         {/* Logo / Brand */}
         <div className="text-center mb-8">
@@ -101,7 +111,7 @@ export default function LoginPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-[#0F172A]">AI Ads Supervisor</h1>
+          <h1 className="text-2xl font-bold text-text-primary">AI Ads Supervisor</h1>
           <p className="text-sm text-text-secondary mt-1">Sign in to your workspace</p>
         </div>
 
@@ -121,19 +131,21 @@ export default function LoginPage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            {/* Email */}
+            {/* Email or username */}
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-[#0F172A] mb-1.5">
-                Email address
+              <label htmlFor="email" className="block text-sm font-medium text-text-primary mb-1.5">
+                Email or username
               </label>
               <input
                 id="email"
-                type="email"
-                autoComplete="email"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@company.com"
-                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-gray-400 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-text-primary placeholder-gray-400 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
                 aria-required="true"
               />
             </div>
@@ -141,7 +153,7 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="password" className="block text-sm font-medium text-[#0F172A]">
+                <label htmlFor="password" className="block text-sm font-medium text-text-primary">
                   Password
                 </label>
                 <button
@@ -160,7 +172,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] placeholder-gray-400 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 pr-10 text-sm text-text-primary placeholder-gray-400 outline-none transition focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20"
                   aria-required="true"
                 />
                 <button

@@ -186,6 +186,7 @@ def _score_ad(ad: dict) -> float:
 # Same windows as Meta Ads Manager: "last N days" are full days ending yesterday.
 DATE_PRESET_LABELS = {
     "maximum": "Lifetime",
+    "today": "Today",
     "last_7d": "Last 7 days",
     "last_14d": "Last 14 days",
     "last_30d": "Last 30 days",
@@ -193,16 +194,41 @@ DATE_PRESET_LABELS = {
 }
 
 
+def _parse_custom(date_preset: Optional[str]):
+    """(start, end) for "custom:YYYY-MM-DD:YYYY-MM-DD", else None."""
+    from datetime import date
+    if not date_preset or not date_preset.startswith("custom:"):
+        return None
+    try:
+        _, a, b = date_preset.split(":")
+        start, end = date.fromisoformat(a), date.fromisoformat(b)
+    except ValueError:
+        return None
+    return (start, end) if start <= end else (end, start)
+
+
 def _preset_range(date_preset: Optional[str]):
     """(start, end) dates for a preset, inclusive; (None, None) means all dates."""
     from datetime import date, timedelta
     today = date.today()
+    custom = _parse_custom(date_preset)
+    if custom:
+        return custom
+    if date_preset == "today":
+        return today, today
     if date_preset in ("last_7d", "last_14d", "last_30d"):
         days = int(date_preset[5:-1])
         return today - timedelta(days=days), today - timedelta(days=1)
     if date_preset == "this_month":
         return today.replace(day=1), today
     return None, None
+
+
+def _known_preset(date_preset: Optional[str]) -> str:
+    """The preset echoed back to the client; unknown values mean Lifetime."""
+    if date_preset in DATE_PRESET_LABELS or _parse_custom(date_preset):
+        return date_preset
+    return "maximum"
 
 
 @router.get("/report")
@@ -440,10 +466,10 @@ async def get_performance_report(
         "account_id": settings.FB_AD_ACCOUNT_ID[:10] + "...",
         "api_version": settings.FB_API_VERSION,
         "reporting_period": (
-            f"{DATE_PRESET_LABELS.get(date_preset, date_preset)} ({range_start:%b %d} – {range_end:%b %d, %Y})"
+            f"{DATE_PRESET_LABELS.get(date_preset, 'Custom range')} ({range_start:%b %d} – {range_end:%b %d, %Y})"
             if range_start else "Lifetime (all synced dates)"
         ),
-        "date_preset": date_preset if date_preset in DATE_PRESET_LABELS else "maximum",
+        "date_preset": _known_preset(date_preset),
         "ads_total": len(stored_ads),
         "ads_with_insights": sum(1 for a in processed if a["impressions"] > 0),
         "ads_without_insights": sum(1 for a in processed if a["impressions"] == 0),
@@ -518,6 +544,105 @@ async def _get_competitor_patterns(db: AsyncSession) -> dict:
         "top_offers": [{"type": k, "score": v} for k, v in offers.most_common(5)],
         "dominant_format": "video" if formats.get("video", 0) > formats.get("image", 0) else "image",
         "note": "Competitor patterns based on days_running (longevity). No competitor CTR/CPC/spend data exists.",
+    }
+
+
+# ─── Daily trend ──────────────────────────────────────────────────────────────
+
+CONVERSATION_ACTION = "onsite_conversion.messaging_conversation_started_7d"
+
+
+@router.get("/daily")
+async def get_performance_daily(
+    date_preset: Optional[str] = Query("last_30d"),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Account-level daily totals for the configured ad account, from STORED data.
+    Also returns totals for the equal-length period just before the selected
+    one so the UI can show period-over-period change. Lifetime has no
+    previous period.
+    """
+    from datetime import timedelta
+    from sqlalchemy import func
+    from app.models.facebook_owned_ad import (
+        FacebookOwnedAd, FacebookAdInsightsDaily, FacebookAdActionsDaily,
+    )
+
+    account_ads = select(FacebookOwnedAd.meta_ad_id).where(
+        FacebookOwnedAd.account_id == settings.FB_AD_ACCOUNT_ID
+    )
+    range_start, range_end = _preset_range(date_preset)
+
+    async def daily_rows(start, end):
+        ins_stmt = (
+            select(
+                FacebookAdInsightsDaily.date_start.label("day"),
+                func.sum(FacebookAdInsightsDaily.spend).label("spend"),
+                func.sum(FacebookAdInsightsDaily.impressions).label("impressions"),
+                func.sum(FacebookAdInsightsDaily.clicks).label("clicks"),
+            )
+            .where(FacebookAdInsightsDaily.meta_ad_id.in_(account_ads))
+            .group_by(FacebookAdInsightsDaily.date_start)
+            .order_by(FacebookAdInsightsDaily.date_start)
+        )
+        act_stmt = (
+            select(
+                FacebookAdActionsDaily.date_start.label("day"),
+                func.sum(FacebookAdActionsDaily.value).label("total"),
+            )
+            .where(
+                FacebookAdActionsDaily.meta_ad_id.in_(account_ads),
+                FacebookAdActionsDaily.action_source == "actions",
+                FacebookAdActionsDaily.action_type == CONVERSATION_ACTION,
+            )
+            .group_by(FacebookAdActionsDaily.date_start)
+        )
+        if start is not None:
+            ins_stmt = ins_stmt.where(FacebookAdInsightsDaily.date_start.between(start, end))
+            act_stmt = act_stmt.where(FacebookAdActionsDaily.date_start.between(start, end))
+
+        convos = {r.day: float(r.total or 0) for r in (await db.execute(act_stmt)).all()}
+        return [
+            {
+                "date": r.day.isoformat(),
+                "spend": round(float(r.spend or 0), 2),
+                "impressions": int(r.impressions or 0),
+                "clicks": int(r.clicks or 0),
+                "conversations": convos.get(r.day, 0),
+            }
+            for r in (await db.execute(ins_stmt)).all()
+        ]
+
+    def totals(rows):
+        spend = sum(r["spend"] for r in rows)
+        impressions = sum(r["impressions"] for r in rows)
+        clicks = sum(r["clicks"] for r in rows)
+        convos = sum(r["conversations"] for r in rows)
+        return {
+            "spend": round(spend, 2),
+            "impressions": impressions,
+            "clicks": clicks,
+            "conversations": convos,
+            "ctr": round(clicks / impressions * 100, 4) if impressions else 0,
+            "cpc": round(spend / clicks, 2) if clicks else 0,
+            "cost_per_conversation": round(spend / convos, 2) if convos else 0,
+        }
+
+    series = await daily_rows(range_start, range_end)
+    previous = None
+    if range_start is not None:
+        length = (range_end - range_start).days + 1
+        prev_end = range_start - timedelta(days=1)
+        prev_start = prev_end - timedelta(days=length - 1)
+        previous = totals(await daily_rows(prev_start, prev_end))
+
+    return {
+        "date_preset": _known_preset(date_preset),
+        "series": series,
+        "totals": totals(series),
+        "previous_totals": previous,
     }
 
 

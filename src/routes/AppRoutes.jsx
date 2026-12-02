@@ -1,8 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { Routes, Route, Navigate, Outlet, Link, useLocation } from 'react-router-dom'
+import { Lock } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import PageSkeleton from '../components/ui/PageSkeleton'
 import useAuthStore from '../store/useAuthStore'
+import { canOpenPath, homePathFor } from '../lib/access'
+import { useRefreshCurrentUser } from '../hooks/queries/useUsers'
 
 // ── Lazy feature pages ────────────────────────────────────────────────────────
 const Dashboard             = lazy(() => import('../features/dashboard/DashboardPage'))
@@ -12,7 +15,13 @@ const AddNewAd              = lazy(() => import('../features/ads-library/AddNewA
 const AdDetail              = lazy(() => import('../features/ad-detail/AdDetailPage'))
 const AIAnalysis            = lazy(() => import('../features/ai-analysis/AIAnalysisPage'))
 const CompetitorAnalysis    = lazy(() => import('../features/ai-analysis/CompetitorAnalysisPage'))
-const MyAds                 = lazy(() => import('../features/my-ads/MyAdsPage'))
+const MyAds                 = lazy(() => import('../features/my-ads/MyCampaignsPage'))
+const BrandAdLibrary        = lazy(() => import('../features/my-ads/MyAdsPage'))
+const Analytics             = lazy(() => import('../features/analytics/AnalyticsPage'))
+const Reports               = lazy(() => import('../features/reports/ReportsPage'))
+const AutomatedReports      = lazy(() => import('../features/automated-reports/AutomatedReportsPage'))
+const Alerts                = lazy(() => import('../features/alerts/AlertsPage'))
+const Integrations          = lazy(() => import('../features/integrations/IntegrationsPage'))
 const RemovedAds            = lazy(() => import('../features/removed-ads/RemovedAdsPage'))
 const AIRecommend           = lazy(() => import('../features/ai-recommend/AIRecommendPage'))
 const FacebookExplorer      = lazy(() => import('../features/facebook-explorer/FacebookExplorerPage'))
@@ -55,17 +64,44 @@ function NotFound() {
   )
 }
 
+// ── No access (feature turned off for this user on Users & Access) ───────────
+function NoAccess({ user }) {
+  const home = homePathFor(user)
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50">
+        <Lock size={24} className="text-primary-600" aria-hidden="true" />
+      </span>
+      <p className="text-lg font-semibold text-text-primary">You don&apos;t have access to this page</p>
+      <p className="max-w-sm text-sm text-text-secondary">
+        Ask an administrator to turn this feature on for you under Users &amp; Access.
+      </p>
+      {home !== '/no-access' && (
+        <Link to={home} className="text-sm font-medium text-primary-600 hover:underline">Go to an allowed page</Link>
+      )}
+    </div>
+  )
+}
+
 // ── Protected shell layout ────────────────────────────────────────────────────
 function ProtectedLayout() {
   const token = useAuthStore((s) => s.token)
+  const user = useAuthStore((s) => s.user)
+  const { pathname } = useLocation()
+  useRefreshCurrentUser()
   if (!token) return <Navigate to="/login" replace />
   return (
     <AppShell>
       <Suspense fallback={<PageSkeleton />}>
-        <Outlet />
+        {canOpenPath(user, pathname) ? <Outlet /> : <NoAccess user={user} />}
       </Suspense>
     </AppShell>
   )
+}
+
+function HomeRedirect() {
+  const user = useAuthStore((s) => s.user)
+  return <Navigate to={homePathFor(user)} replace />
 }
 
 // ── Routes ────────────────────────────────────────────────────────────────────
@@ -84,7 +120,7 @@ export default function AppRoutes() {
 
       {/* Protected — wrapped in AppShell */}
       <Route element={<ProtectedLayout />}>
-        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route index element={<HomeRedirect />} />
 
         {/* Dashboard */}
         <Route path="/dashboard" element={<Dashboard />} />
@@ -97,7 +133,13 @@ export default function AppRoutes() {
         <Route path="/ads"            element={<Ads />} />
         <Route path="/ai-analysis/competitors/:id" element={<CompetitorAnalysis />} />
         <Route path="/ai-analysis"    element={<AIAnalysis />} />
+        <Route path="/my-ads/library" element={<BrandAdLibrary />} />
         <Route path="/my-ads"         element={<MyAds />} />
+        <Route path="/analytics"      element={<Analytics />} />
+        <Route path="/reports/automated" element={<AutomatedReports />} />
+        <Route path="/reports"        element={<Reports />} />
+        <Route path="/alerts"         element={<Alerts />} />
+        <Route path="/integrations"   element={<Integrations />} />
         <Route path="/removed-ads"   element={<RemovedAds />} />
         <Route path="/ai-recommendation" element={<AIRecommend />} />
         <Route path="/facebook/explorer" element={<FacebookExplorer />} />
