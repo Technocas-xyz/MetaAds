@@ -1,0 +1,57 @@
+# Deploys the website to the production server whenever main changes.
+#
+# The server pulls the latest main from GitHub and rebuilds only this app's
+# containers (backend + frontend). Other apps on the server are not touched.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   SERVER_HOST      server IP or hostname, e.g. 31.97.110.197
+#   SERVER_USER      SSH user, e.g. root
+#   SERVER_PASSWORD  that user's password (or use SERVER_SSH_KEY instead)
+#   SERVER_SSH_KEY   optional: private SSH key instead of a password
+#   SERVER_APP_DIR   optional: project folder on the server; found
+#                    automatically from the running ads-backend container
+#
+# Run it by hand any time: Actions → Deploy to server → Run workflow.
+
+name: Deploy to server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Update and rebuild on the server
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          command_timeout: 35m
+          script: |
+            set -e
+            DIR="${{ secrets.SERVER_APP_DIR }}"
+            if [ -z "$DIR" ]; then
+              DIR="$(docker inspect ads-backend --format '{{ index .Config.Labels "com.docker.compose.project.working_dir" }}' 2>/dev/null || true)"
+            fi
+            if [ -z "$DIR" ] || [ ! -d "$DIR/.git" ]; then
+              echo "Could not find the project folder. Set the SERVER_APP_DIR secret to it."
+              exit 1
+            fi
+            cd "$DIR"
+            echo "Deploying in $DIR"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            echo "Now at: $(git log --oneline -1)"
+            docker compose up -d --build backend frontend
+            docker compose ps backend frontend
