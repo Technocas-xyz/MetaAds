@@ -5,7 +5,7 @@ export function DetailPlaceholder({ title, descriptor = 'detail' }) {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold text-[#0F172A]">
+      <h1 className="text-2xl font-semibold text-text-primary">
         {title} {descriptor} - {id}
       </h1>
     </div>
@@ -15,7 +15,7 @@ export function DetailPlaceholder({ title, descriptor = 'detail' }) {
 export function FormPlaceholder({ title }) {
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold text-[#0F172A]">{title}</h1>
+      <h1 className="text-2xl font-semibold text-text-primary">{title}</h1>
     </div>
   )
 }

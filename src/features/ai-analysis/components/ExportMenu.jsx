@@ -57,7 +57,7 @@ export default function ExportMenu({ competitors, winningAds }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <Button variant="outline" icon={Download}>Export Report</Button>
+        <Button size="lg" variant="outline" icon={Download}>Export Report</Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content

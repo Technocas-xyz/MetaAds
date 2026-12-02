@@ -57,15 +57,15 @@ export default function RadarChartCard({
       ) : (
         <ResponsiveContainer width="100%" height={height}>
           <RadarChart data={chartData} margin={{ top: 8, right: 24, bottom: 8, left: 24 }}>
-            <PolarGrid stroke="#E2E8F0" />
+            <PolarGrid stroke="rgb(var(--bg-slate-200))" />
             <PolarAngleAxis
               dataKey="subject"
-              tick={{ fontSize: 11, fill: '#94A3B8' }}
+              tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
             />
             <PolarRadiusAxis
               angle={90}
               domain={[0, 100]}
-              tick={{ fontSize: 9, fill: '#CBD5E1' }}
+              tick={{ fontSize: 9, fill: 'rgb(var(--bg-slate-300))' }}
               tickCount={4}
               axisLine={false}
             />
@@ -83,7 +83,7 @@ export default function RadarChartCard({
               <Legend
                 iconType="circle"
                 iconSize={8}
-                wrapperStyle={{ fontSize: 11, paddingTop: 8, color: '#64748B' }}
+                wrapperStyle={{ fontSize: 11, paddingTop: 8, color: 'rgb(var(--text-secondary))' }}
                 formatter={(value) => {
                   const idx = parseInt(value.replace('ds_', ''), 10)
                   return datasets[idx]?.label ?? value

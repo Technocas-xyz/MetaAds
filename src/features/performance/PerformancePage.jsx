@@ -22,7 +22,7 @@ import { useCreativePerformance } from '../../hooks/queries/usePerformance'
 // ── Fixture data ──────────────────────────────────────────────────────────────
 const KPI_DATA = [
   { title: 'Total Creatives',         value: '428',        trend: 16.8, up: true,  icon: Layers,       iconBg: 'bg-primary-50',  iconColor: 'text-primary-600' },
-  { title: 'Total Spend',             value: '$45,231.68', trend: 12.6, up: true,  icon: DollarSign,   iconBg: 'bg-indigo-50',   iconColor: 'text-indigo-600' },
+  { title: 'Total Spend',             value: '$45,231.68', trend: 12.6, up: true,  icon: DollarSign,   iconBg: 'bg-primary-50',   iconColor: 'text-primary-600' },
   { title: 'Leads (Total)',           value: '1,246',      trend: 23.4, up: true,  icon: Users,        iconBg: 'bg-green-50',    iconColor: 'text-green-600' },
   { title: 'Cost Per Lead',           value: '$36.30',     trend: 8.7,  up: false, icon: Target,       iconBg: 'bg-amber-50',    iconColor: 'text-amber-600' },
   { title: 'Conversions (Customers)', value: '284',        trend: 18.8, up: true,  icon: ShoppingBag,  iconBg: 'bg-blue-50',     iconColor: 'text-blue-600' },
@@ -42,7 +42,7 @@ const PERF_TIMELINE = [
 ]
 
 const FUNNEL = [
-  { stage: 'Impressions', count: 2645231, pct: null,     metric: '$0.02 CPM',    color: 'bg-indigo-500', width: 100 },
+  { stage: 'Impressions', count: 2645231, pct: null,     metric: '$0.02 CPM',    color: 'bg-primary-500', width: 100 },
   { stage: 'Clicks',      count: 86452,   pct: '3.04%',  metric: '$0.52 CPC',    color: 'bg-blue-500',   width: 72 },
   { stage: 'Leads',       count: 1246,    pct: '1.44%',  metric: '$36.30 CPL',   color: 'bg-amber-500',  width: 46 },
   { stage: 'Conversions', count: 284,     pct: '22.78%', metric: '$159.26 CPA',  color: 'bg-green-500',  width: 28 },
@@ -182,7 +182,7 @@ function PerformanceLineChart() {
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-text-secondary">Last 7 Days</span>
       </div>
       <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
-        {[['Spend','#6366F1'],['Leads','#22C55E'],['Conversions','#F59E0B'],['ROAS','#EC4899']].map(([l,c]) => (
+        {[['Spend','#3570F4'],['Leads','#22C55E'],['Conversions','#F59E0B'],['ROAS','#EC4899']].map(([l,c]) => (
           <span key={l} className="flex items-center gap-1.5 text-[11px] text-text-secondary">
             <span className="h-2 w-4 rounded-sm" style={{ background: c }} />
             {l}
@@ -191,7 +191,7 @@ function PerformanceLineChart() {
       </div>
       <ResponsiveContainer width="100%" height={180}>
         <LineChart data={PERF_TIMELINE} margin={{ top: 4, right: 32, left: 0, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" />
           <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
           <YAxis
             yAxisId="left"
@@ -210,7 +210,7 @@ function PerformanceLineChart() {
             width={30}
           />
           <Tooltip {...LINE_TOOLTIP_STYLE} formatter={(v, name) => name === 'spend' ? fmt$(v) : name === 'roas' ? `${v}x` : v} />
-          <Line yAxisId="left"  type="monotone" dataKey="spend"       stroke="#6366F1" strokeWidth={2} dot={false} />
+          <Line yAxisId="left"  type="monotone" dataKey="spend"       stroke="#3570F4" strokeWidth={2} dot={false} />
           <Line yAxisId="right" type="monotone" dataKey="leads"       stroke="#22C55E" strokeWidth={2} dot={false} />
           <Line yAxisId="right" type="monotone" dataKey="conversions" stroke="#F59E0B" strokeWidth={2} dot={false} />
           <Line yAxisId="right" type="monotone" dataKey="roas"        stroke="#EC4899" strokeWidth={2} dot={false} />
@@ -229,7 +229,7 @@ function FunnelStageRow({ stage, count, pct, metric, color, width }) {
         <span>{pct ?? ''}</span>
       </div>
       <div className="flex items-center gap-2">
-        <div className="flex h-7 flex-1 items-center overflow-hidden rounded" style={{ background: '#f1f5f9' }}>
+        <div className="flex h-7 flex-1 items-center overflow-hidden rounded" style={{ background: 'rgb(var(--bg-slate-100))' }}>
           <div
             className={`flex h-full items-center justify-center text-[11px] font-bold text-white ${color}`}
             style={{ width: `${width}%`, minWidth: 40 }}

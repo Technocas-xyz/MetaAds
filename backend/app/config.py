@@ -32,6 +32,21 @@ class Settings(BaseSettings):
     FB_AD_ACCOUNT_ID: str = ""
     FB_API_VERSION: str = "v21.0"
 
+    # Email (Automated Reports & Alerts). Any SMTP service works: Gmail /
+    # Google Workspace (app password), Outlook, SendGrid, Mailgun, Amazon SES...
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""            # e.g. "Decoinks Reports <reports@yourdomain.com>"
+    SMTP_SECURITY: str = "starttls"  # "starttls" (port 587), "ssl" (port 465) or "none"
+
+    # Automated reports scheduler
+    AUTOMATED_REPORTS_ENABLED: bool = True
+    # Minutes past the hour to build hourly reports: Meta needs time to publish
+    # the hour that just ended.
+    REPORT_SEND_MINUTE: int = 20
+
     # Qdrant
     QDRANT_URL: str = "http://localhost:6333"
     QDRANT_API_KEY: str = ""

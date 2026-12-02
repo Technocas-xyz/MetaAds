@@ -89,7 +89,7 @@ const AI_INSIGHTS = [
   { icon: Zap,        iconBg: 'bg-blue-100',   iconColor: 'text-blue-600',   heading: 'High Converting Hook',   text: '"Same Day Shipping" hook shows high engagement with 2.81% CTR.' },
   { icon: Target,     iconBg: 'bg-purple-100', iconColor: 'text-purple-600', heading: 'Conversion Driver',      text: 'Free Shipping offer is driving 5.15% conversion rate, higher than account avg.' },
   { icon: BarChart2,  iconBg: 'bg-amber-100',  iconColor: 'text-amber-600',  heading: 'Scaling Opportunity',    text: 'Consider increasing budget. This creative has maintained stable performance for 7 days.' },
-  { icon: Eye,        iconBg: 'bg-indigo-100', iconColor: 'text-indigo-600', heading: 'Placement Insight',      text: 'Facebook Feed and Instagram Feed are the top revenue drivers — 72% of total sales.' },
+  { icon: Eye,        iconBg: 'bg-primary-100', iconColor: 'text-primary-600', heading: 'Placement Insight',      text: 'Facebook Feed and Instagram Feed are the top revenue drivers — 72% of total sales.' },
   { icon: Lightbulb,  iconBg: 'bg-orange-100', iconColor: 'text-orange-600', heading: 'Optimization Suggestion',text: 'Test shorter version (6s) for Stories placements to improve CTR and lower CPV.' },
 ]
 
@@ -114,7 +114,7 @@ const TOOLTIP_STYLE = {
   contentStyle: { fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,.08)' },
 }
 
-function Sparkline({ data, color = '#6366F1', positive = true }) {
+function Sparkline({ data, color = '#3570F4', positive = true }) {
   const stroke = positive ? '#22C55E' : '#EF4444'
   return (
     <ResponsiveContainer width="100%" height={28}>
@@ -329,7 +329,7 @@ export default function CreativePerformanceDetailPage() {
           <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[11px] font-medium text-text-secondary">Last 7 Days</span>
         </div>
         <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1.5">
-          {[['Impressions','#6366F1'],['Clicks','#22C55E'],['Conversions','#F59E0B'],['Total Sales','#EC4899']].map(([l,c]) => (
+          {[['Impressions','#3570F4'],['Clicks','#22C55E'],['Conversions','#F59E0B'],['Total Sales','#EC4899']].map(([l,c]) => (
             <span key={l} className="flex items-center gap-1.5 text-[11px] text-text-secondary">
               <span className="h-2 w-4 rounded-sm" style={{ background: c }} />
               {l}
@@ -338,7 +338,7 @@ export default function CreativePerformanceDetailPage() {
         </div>
         <ResponsiveContainer width="100%" height={200}>
           <LineChart data={TREND_DATA} margin={{ top: 4, right: 36, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-100))" />
             <XAxis dataKey="date" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
             <YAxis yAxisId="left"  tick={{ fontSize: 11 }} axisLine={false} tickLine={false}
               tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} width={36} />
@@ -347,7 +347,7 @@ export default function CreativePerformanceDetailPage() {
             <Tooltip {...TOOLTIP_STYLE}
               formatter={(v, name) => name === 'sales' ? [`$${v}`, 'Total Sales'] : [v.toLocaleString(), name.charAt(0).toUpperCase() + name.slice(1)]}
             />
-            <Line yAxisId="left"  type="monotone" dataKey="impressions" stroke="#6366F1" strokeWidth={2} dot={false} />
+            <Line yAxisId="left"  type="monotone" dataKey="impressions" stroke="#3570F4" strokeWidth={2} dot={false} />
             <Line yAxisId="left"  type="monotone" dataKey="clicks"      stroke="#22C55E" strokeWidth={2} dot={false} />
             <Line yAxisId="left"  type="monotone" dataKey="conversions" stroke="#F59E0B" strokeWidth={2} dot={false} />
             <Line yAxisId="right" type="monotone" dataKey="sales"       stroke="#EC4899" strokeWidth={2} dot={false} />
@@ -447,7 +447,7 @@ export default function CreativePerformanceDetailPage() {
                     <TD right>{row.cvr}</TD>
                     <TD right className="font-medium text-green-700">{row.sales}</TD>
                     <TD right>{row.aov}</TD>
-                    <TD right className="font-semibold text-indigo-700">{row.roas}</TD>
+                    <TD right className="font-semibold text-primary-700">{row.roas}</TD>
                   </tr>
                 ))}
               </tbody>
@@ -461,7 +461,7 @@ export default function CreativePerformanceDetailPage() {
                   <TD right className="font-semibold">{DAILY_FOOTER.cvr}</TD>
                   <TD right className="font-semibold text-green-700">{DAILY_FOOTER.sales}</TD>
                   <TD right className="font-semibold">{DAILY_FOOTER.aov}</TD>
-                  <TD right className="font-semibold text-indigo-700">{DAILY_FOOTER.roas}</TD>
+                  <TD right className="font-semibold text-primary-700">{DAILY_FOOTER.roas}</TD>
                 </tr>
               </tfoot>
             </table>

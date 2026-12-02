@@ -22,31 +22,29 @@ export default function KPICard({
   const hasTrend = trend !== undefined && trend !== null && Number(trend) !== 0
 
   const inner = (
-    <div className="flex items-center gap-3">
+    <div className="flex items-start gap-3">
       {Icon && (
-        <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', iconBg)}>
-          <Icon size={18} className={iconColor} aria-hidden="true" />
+        <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', iconBg)}>
+          <Icon size={20} className={iconColor} aria-hidden="true" />
         </div>
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-medium text-text-secondary" title={title}>{title}</p>
-        <div className="mt-0.5 flex items-baseline gap-2">
-          <p className="text-2xl font-semibold leading-tight tracking-tight text-text-primary tabular-nums">
-            {display}
-          </p>
-          {hasTrend && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-0.5 text-xs font-medium',
-                trendUp ? 'text-success-600' : 'text-danger-600'
-              )}
-              title="vs previous 7 days"
-            >
-              {trendUp ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
-              {Math.abs(trend)}%
-            </span>
-          )}
-        </div>
+        <p className="mt-0.5 text-[1.6rem] font-bold leading-tight tracking-tight text-text-primary tabular-nums">
+          {display}
+        </p>
+        {hasTrend && (
+          <span
+            className={cn(
+              'mt-1.5 inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+              trendUp ? 'bg-success-50 text-success-600' : 'bg-danger-50 text-danger-600'
+            )}
+            title="vs previous period"
+          >
+            {trendUp ? <TrendingUp size={12} aria-hidden="true" /> : <TrendingDown size={12} aria-hidden="true" />}
+            {Math.abs(trend)}%
+          </span>
+        )}
         {note && <p className="mt-0.5 truncate text-xs text-text-tertiary" title={note}>{note}</p>}
       </div>
     </div>
@@ -54,7 +52,7 @@ export default function KPICard({
 
   const clickable = !!href || !!onClick
   const base = cn(
-    'block w-full rounded-card border bg-white px-4 py-3.5 text-left shadow-card',
+    'block w-full rounded-card border bg-white p-4 text-left shadow-card',
     clickable && 'lift cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
     active ? 'border-primary-400 ring-1 ring-primary-300' : 'border-border-default'
   )

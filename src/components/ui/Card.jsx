@@ -39,13 +39,13 @@ const Card = forwardRef(function Card(
         <div
           className={cn(
             'flex items-start justify-between gap-4',
-            'border-b border-border-default',
+            'border-b border-slate-100',
             PADDING[padding] !== '' ? (padding === 'lg' ? 'px-6 py-4' : 'px-5 py-4') : 'px-4 py-3'
           )}
         >
           <div className="min-w-0">
             {title && (
-              <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
+              <h3 className="text-[15px] font-bold text-text-primary">{title}</h3>
             )}
             {subtitle && (
               <p className="mt-0.5 text-xs text-text-secondary">{subtitle}</p>

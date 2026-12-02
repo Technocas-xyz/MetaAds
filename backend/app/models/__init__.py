@@ -12,6 +12,7 @@ from app.models.campaign import Campaign
 from app.models.settings import WorkspaceSettings
 from app.models.scrape_run import ScrapeRun
 from app.models.ai_recommend_run import AIRecommendRun
+from app.models.automated_report import AutomatedReport, ReportDelivery, AlertRule
 
 __all__ = [
     "TimestampedBase",
@@ -28,6 +29,9 @@ __all__ = [
     "WorkspaceSettings",
     "ScrapeRun",
     "AIRecommendRun",
+    "AutomatedReport",
+    "ReportDelivery",
+    "AlertRule",
     "FacebookOwnedAd",
     "FacebookAdInsightsDaily",
     "FacebookAdActionsDaily",

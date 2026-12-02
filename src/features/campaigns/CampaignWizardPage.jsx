@@ -104,7 +104,7 @@ function Toggle({ value, onChange }) {
       }`}
     >
       <span
-        className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${
+        className={`inline-block h-5 w-5 rounded-full bg-[#fff] shadow transition-transform ${
           value ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
@@ -122,14 +122,14 @@ function CreativeScoreGauge({ score }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <svg width="104" height="104" viewBox="0 0 104 104" aria-label={`Score: ${score}/100`}>
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#F1F5F9" strokeWidth="8"
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="rgb(var(--bg-slate-100))" strokeWidth="8"
           strokeDasharray={`${arc} ${circ - arc}`} strokeLinecap="round"
           transform={`rotate(135 ${cx} ${cy})`} />
         <circle cx={cx} cy={cy} r={r} fill="none" stroke={color} strokeWidth="8"
           strokeDasharray={`${fill} ${circ - fill}`} strokeLinecap="round"
           transform={`rotate(135 ${cx} ${cy})`} />
-        <text x={cx} y={cy - 5}  textAnchor="middle" fontSize="22" fontWeight="700" fill="#0F172A">{score}</text>
-        <text x={cx} y={cy + 13} textAnchor="middle" fontSize="11" fill="#94A3B8">/ 100</text>
+        <text x={cx} y={cy - 5}  textAnchor="middle" fontSize="22" fontWeight="700" fill="rgb(var(--text-primary))">{score}</text>
+        <text x={cx} y={cy + 13} textAnchor="middle" fontSize="11" fill="rgb(var(--text-tertiary))">/ 100</text>
       </svg>
       <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
         High Performing

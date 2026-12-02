@@ -57,10 +57,10 @@ function EmptyState() {
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary-50">
         <svg width="40" height="40" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect x="5" y="7" width="30" height="22" rx="3" stroke="#A5B4FC" strokeWidth="2" />
-          <path d="M12 15h16M12 21h9" stroke="#A5B4FC" strokeWidth="2" strokeLinecap="round" />
-          <circle cx="30" cy="30" r="7" fill="#EEF2FF" stroke="#6366F1" strokeWidth="1.5" />
-          <path d="M28 30h4M30 28v4" stroke="#6366F1" strokeWidth="1.5" strokeLinecap="round" />
+          <rect x="5" y="7" width="30" height="22" rx="3" stroke="#93B8FD" strokeWidth="2" />
+          <path d="M12 15h16M12 21h9" stroke="#93B8FD" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="30" cy="30" r="7" fill="rgb(var(--bg-primary-50))" stroke="#3570F4" strokeWidth="1.5" />
+          <path d="M28 30h4M30 28v4" stroke="#3570F4" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </div>
       <h3 className="mt-4 text-base font-semibold text-text-primary">No ads captured yet</h3>

@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils'
 const SEGMENT_LABELS = {
   dashboard:                   'Dashboard',
   competitors:                 'Competitors',
-  ads:                         'Ads Library',
+  ads:                         'Competitor Ads',
   'ads-library':               'Ads Library',
   'ai-analysis':               'AI Analysis',
   hooks:                       'Hook Library',
@@ -33,7 +33,10 @@ const SEGMENT_LABELS = {
   'review-queue':              'Review Queue',
   'low-confidence':            'Low Confidence',
   settings:                    'Settings',
-  users:                       'Users',
+  users:                       'Users & Access',
+  automated:                   'Automated Reports',
+  'my-ads':                    'My Ads',
+  library:                     'Brand Ad Library',
   'activity-logs':             'Activity Logs',
 }
 

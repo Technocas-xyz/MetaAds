@@ -24,7 +24,7 @@ const PLATFORM_CFG = {
 }
 
 export function PlatformBadge({ platform }) {
-  const cfg = PLATFORM_CFG[platform] ?? { bg: '#64748B', label: '?' }
+  const cfg = PLATFORM_CFG[platform] ?? { bg: 'rgb(var(--text-secondary))', label: '?' }
   return (
     <span
       className="inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px] font-bold text-white leading-none"
@@ -57,7 +57,7 @@ export function ConfidenceRing({ score }) {
   return (
     <div className="relative inline-flex items-center justify-center">
       <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
-        <circle cx="22" cy="22" r={r} fill="none" stroke="#E2E8F0" strokeWidth="3.5" />
+        <circle cx="22" cy="22" r={r} fill="none" stroke="rgb(var(--bg-slate-200))" strokeWidth="3.5" />
         <circle
           cx="22" cy="22" r={r} fill="none"
           stroke={color} strokeWidth="3.5"

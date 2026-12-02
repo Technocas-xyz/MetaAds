@@ -102,7 +102,7 @@ export default function DonutChartCard({
                     name,
                   ]}
                   contentStyle={{
-                    background:   '#fff',
+                    background:   'rgb(var(--surface-white))',
                     border:       '1px solid #E2E8F0',
                     borderRadius: 8,
                     fontSize:     12,

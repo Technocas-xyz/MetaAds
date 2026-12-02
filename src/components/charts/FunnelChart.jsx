@@ -138,7 +138,7 @@ export default function FunnelChart({
                         {dropOff != null ? `-${dropOff}%` : ''}
                       </span>
                       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path d="M6 4l4 4-4 4" stroke="#CBD5E1" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M6 4l4 4-4 4" stroke="rgb(var(--bg-slate-300))" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </div>
                   )}

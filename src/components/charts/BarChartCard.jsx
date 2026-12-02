@@ -65,20 +65,20 @@ export default function BarChartCard({
           >
             <CartesianGrid
               strokeDasharray="3 3"
-              stroke="#E2E8F0"
+              stroke="rgb(var(--bg-slate-200))"
               vertical={!horizontal}
               horizontal={horizontal}
             />
             <AxisX
               dataKey={horizontal ? 'value' : 'name'}
-              tick={{ fontSize: 11, fill: '#94A3B8' }}
+              tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={horizontal ? yFormatter : xFormatter}
             />
             <AxisY
               dataKey={horizontal ? 'name' : undefined}
-              tick={{ fontSize: 11, fill: '#94A3B8' }}
+              tick={{ fontSize: 11, fill: 'rgb(var(--text-tertiary))' }}
               axisLine={false}
               tickLine={false}
               tickFormatter={horizontal ? undefined : yFormatter}
@@ -86,7 +86,7 @@ export default function BarChartCard({
             />
             <Tooltip
               content={<CustomTooltip formatter={formatter} />}
-              cursor={{ fill: 'rgba(79,70,229,.06)' }}
+              cursor={{ fill: 'rgba(31,90,232,.06)' }}
             />
             <Bar
               dataKey="value"
@@ -102,7 +102,7 @@ export default function BarChartCard({
                 <LabelList
                   dataKey="value"
                   position={horizontal ? 'right' : 'top'}
-                  style={{ fontSize: 10, fill: '#64748B' }}
+                  style={{ fontSize: 10, fill: 'rgb(var(--text-secondary))' }}
                   formatter={formatter ? (v) => formatter(v, 'value')[0] : undefined}
                 />
               )}

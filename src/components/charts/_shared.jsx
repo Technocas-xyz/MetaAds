@@ -11,7 +11,7 @@ import { SkeletonChart } from '../ui/Skeleton'
 // ── Design-system color palette exposed to charts ─────────────────────────────
 
 export const CHART_COLORS = {
-  indigo:  '#4F46E5',
+  indigo:  '#1F5AE8',
   violet:  '#7C3AED',
   blue:    '#2563EB',
   sky:     '#0284C7',
@@ -36,16 +36,16 @@ export function resolveColor(color) {
 
 export const TOOLTIP_STYLE = {
   contentStyle: {
-    background: '#ffffff',
+    background: 'rgb(var(--surface-white))',
     border:     '1px solid #E2E8F0',
     borderRadius: 8,
     boxShadow:  '0 1px 3px 0 rgba(0,0,0,.08), 0 1px 2px -1px rgba(0,0,0,.06)',
     fontSize:   12,
     padding:    '6px 10px',
   },
-  itemStyle:   { color: '#0F172A', padding: '1px 0' },
-  labelStyle:  { color: '#64748B', marginBottom: 2, fontWeight: 600 },
-  cursor:      { fill: 'rgba(79,70,229,.06)' },
+  itemStyle:   { color: 'rgb(var(--text-primary))', padding: '1px 0' },
+  labelStyle:  { color: 'rgb(var(--text-secondary))', marginBottom: 2, fontWeight: 600 },
+  cursor:      { fill: 'rgba(31,90,232,.06)' },
 }
 
 // ── Card shell ─────────────────────────────────────────────────────────────────
@@ -68,13 +68,13 @@ export function ChartCard({
     >
       {/* Header */}
       {(title || headerRight || viewAllHref) && (
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border-default px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-1 pt-4">
           <div className="min-w-0">
             {title && (
-              <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
+              <h3 className="text-base font-bold text-text-primary">{title}</h3>
             )}
             {subtitle && (
-              <p className="mt-0.5 text-xs text-text-secondary">{subtitle}</p>
+              <p className="mt-0.5 text-[13px] text-text-secondary">{subtitle}</p>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">

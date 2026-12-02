@@ -129,7 +129,7 @@ function DonutTip({ active, payload }) {
   return (
     <div className="rounded-lg border border-border-default bg-white px-3 py-2 shadow-lg">
       <p className="text-xs font-medium text-text-primary">{d.name}</p>
-      <p className="mt-0.5 text-sm font-bold" style={{ color: TYPE_HEX[d.name] ?? '#94A3B8' }}>
+      <p className="mt-0.5 text-sm font-bold" style={{ color: TYPE_HEX[d.name] ?? 'rgb(var(--text-tertiary))' }}>
         {d.value.toLocaleString()} · {d.pct}%
       </p>
     </div>
@@ -168,7 +168,7 @@ function HookTypeDonutCard({ data, isLoading }) {
                   strokeWidth={0}
                 >
                   {data.map((d, i) => (
-                    <Cell key={i} fill={TYPE_HEX[d.name] ?? '#94A3B8'} />
+                    <Cell key={i} fill={TYPE_HEX[d.name] ?? 'rgb(var(--text-tertiary))'} />
                   ))}
                 </Pie>
                 <RechartsTip content={<DonutTip />} />
@@ -186,7 +186,7 @@ function HookTypeDonutCard({ data, isLoading }) {
               <li key={item.name} className="flex min-w-0 items-center gap-2">
                 <span
                   className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
-                  style={{ backgroundColor: TYPE_HEX[item.name] ?? '#94A3B8' }}
+                  style={{ backgroundColor: TYPE_HEX[item.name] ?? 'rgb(var(--text-tertiary))' }}
                 />
                 <span className="flex-1 truncate text-xs text-text-secondary">{item.name}</span>
                 <span className="text-xs font-semibold text-text-primary">{item.pct}%</span>
@@ -228,16 +228,16 @@ function HookPerfBarCard({ data, isLoading }) {
         <div className="h-52">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }} barCategoryGap="25%">
-              <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-200))" horizontal vertical={false} />
               <XAxis
                 dataKey="type"
-                tick={{ fontSize: 9, fill: '#94A3B8' }}
+                tick={{ fontSize: 9, fill: 'rgb(var(--text-tertiary))' }}
                 axisLine={false}
                 tickLine={false}
                 interval={0}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: '#94A3B8' }}
+                tick={{ fontSize: 10, fill: 'rgb(var(--text-tertiary))' }}
                 axisLine={false}
                 tickLine={false}
                 width={32}
@@ -249,7 +249,7 @@ function HookPerfBarCard({ data, isLoading }) {
                   dataKey="avg_days"
                   position="top"
                   formatter={(v) => `${v}d`}
-                  style={{ fontSize: 9, fontWeight: 600, fill: '#64748B' }}
+                  style={{ fontSize: 9, fontWeight: 600, fill: 'rgb(var(--text-secondary))' }}
                 />
               </Bar>
             </BarChart>
@@ -298,20 +298,20 @@ function HookTrendLineCard({ data, isLoading }) {
           <div className="h-44">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 4, right: 10, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--bg-slate-200))" vertical={false} />
                 <XAxis
                   dataKey="date"
-                  tick={{ fontSize: 10, fill: '#94A3B8' }}
+                  tick={{ fontSize: 10, fill: 'rgb(var(--text-tertiary))' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: '#94A3B8' }}
+                  tick={{ fontSize: 10, fill: 'rgb(var(--text-tertiary))' }}
                   axisLine={false}
                   tickLine={false}
                   width={28}
                 />
-                <RechartsTip content={<TrendLineTip />} cursor={{ stroke: '#E2E8F0' }} />
+                <RechartsTip content={<TrendLineTip />} cursor={{ stroke: 'rgb(var(--bg-slate-200))' }} />
                 {TREND_TYPES.map((t, i) => (
                   <Line
                     key={t}

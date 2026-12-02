@@ -183,9 +183,9 @@ function AIScoreCircle({ score }) {
   return (
     <div className="relative inline-flex items-center justify-center">
       <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
-        <circle cx="28" cy="28" r={r} fill="none" stroke="#E2E8F0" strokeWidth="4" />
+        <circle cx="28" cy="28" r={r} fill="none" stroke="rgb(var(--bg-slate-200))" strokeWidth="4" />
         <circle
-          cx="28" cy="28" r={r} fill="none" stroke="#6366F1" strokeWidth="4"
+          cx="28" cy="28" r={r} fill="none" stroke="#3570F4" strokeWidth="4"
           strokeDasharray={circ} strokeDashoffset={off}
           strokeLinecap="round" transform="rotate(-90 28 28)"
         />
@@ -200,7 +200,7 @@ function AIScoreCircle({ score }) {
 }
 
 function AnglePill({ angle }) {
-  const hex = ANGLE_HEX[angle] ?? '#64748B'
+  const hex = ANGLE_HEX[angle] ?? 'rgb(var(--text-secondary))'
   return (
     <span
       className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white ring-0"

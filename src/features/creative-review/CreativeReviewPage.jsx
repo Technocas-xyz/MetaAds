@@ -187,10 +187,10 @@ function CreativePreview() {
               <g key={m.id}>
                 <rect
                   x={m.x} y={m.y} width={m.w} height={m.h}
-                  fill="none" stroke="#6366F1" strokeWidth="0.7"
+                  fill="none" stroke="#3570F4" strokeWidth="0.7"
                   strokeDasharray="2.5 1.2" rx="1"
                 />
-                <circle cx={m.x + 4} cy={m.y + 4} r="4" fill="#6366F1" />
+                <circle cx={m.x + 4} cy={m.y + 4} r="4" fill="#3570F4" />
                 <text
                   x={m.x + 4} y={m.y + 4.9}
                   textAnchor="middle" dominantBaseline="middle"
@@ -213,8 +213,8 @@ function CreativePreview() {
           >
             {[25, 50, 75].map((p) => (
               <g key={p}>
-                <line x1={p} y1="0" x2={p} y2="100" stroke="#6366F1" strokeWidth="0.4" />
-                <line x1="0" y1={p} x2="100" y2={p} stroke="#6366F1" strokeWidth="0.4" />
+                <line x1={p} y1="0" x2={p} y2="100" stroke="#3570F4" strokeWidth="0.4" />
+                <line x1="0" y1={p} x2="100" y2={p} stroke="#3570F4" strokeWidth="0.4" />
               </g>
             ))}
           </svg>
@@ -279,7 +279,7 @@ function AnalysisGauge({ score }) {
       {/* Track */}
       <circle
         cx={cx} cy={cy} r={r}
-        fill="none" stroke="#E2E8F0" strokeWidth="10"
+        fill="none" stroke="rgb(var(--bg-slate-200))" strokeWidth="10"
         strokeDasharray={`${arc} ${circ - arc}`}
         strokeLinecap="round"
         transform={`rotate(135 ${cx} ${cy})`}
@@ -293,10 +293,10 @@ function AnalysisGauge({ score }) {
         transform={`rotate(135 ${cx} ${cy})`}
       />
       {/* Score */}
-      <text x={cx} y={cy - 8} textAnchor="middle" fill="#0F172A" fontSize="30" fontWeight="700" style={{ fontFamily: 'system-ui' }}>
+      <text x={cx} y={cy - 8} textAnchor="middle" fill="rgb(var(--text-primary))" fontSize="30" fontWeight="700" style={{ fontFamily: 'system-ui' }}>
         {score}
       </text>
-      <text x={cx} y={cy + 12} textAnchor="middle" fill="#64748B" fontSize="12" style={{ fontFamily: 'system-ui' }}>
+      <text x={cx} y={cy + 12} textAnchor="middle" fill="rgb(var(--text-secondary))" fontSize="12" style={{ fontFamily: 'system-ui' }}>
         / 100
       </text>
       <text x={cx} y={cy + 30} textAnchor="middle" fill={color} fontSize="13" fontWeight="600" style={{ fontFamily: 'system-ui' }}>
@@ -490,24 +490,24 @@ export default function CreativeReviewPage() {
           <Card title="Competitor Similarity">
             <ResponsiveContainer width="100%" height={220}>
               <RadarChart data={RADAR_DATA} margin={{ top: 4, right: 24, bottom: 4, left: 24 }}>
-                <PolarGrid stroke="#E2E8F0" />
+                <PolarGrid stroke="rgb(var(--bg-slate-200))" />
                 <PolarAngleAxis
                   dataKey="axis"
-                  tick={{ fontSize: 10, fill: '#94A3B8' }}
+                  tick={{ fontSize: 10, fill: 'rgb(var(--text-tertiary))' }}
                 />
                 <Radar
                   name="This Creative"
                   dataKey="mine"
-                  stroke="#6366F1"
-                  fill="#6366F1"
+                  stroke="#3570F4"
+                  fill="#3570F4"
                   fillOpacity={0.25}
                   strokeWidth={2}
                 />
                 <Radar
                   name="Market Avg"
                   dataKey="avg"
-                  stroke="#94A3B8"
-                  fill="#94A3B8"
+                  stroke="rgb(var(--text-tertiary))"
+                  fill="rgb(var(--text-tertiary))"
                   fillOpacity={0.08}
                   strokeWidth={1.5}
                   strokeDasharray="4 3"

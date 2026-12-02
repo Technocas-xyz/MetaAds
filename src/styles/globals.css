@@ -44,7 +44,7 @@
   /* Native selects: one consistent look everywhere */
   select:not([multiple]) {
     appearance: none;
-    background-color: #fff;
+    background-color: rgb(var(--surface-white));
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.6rem center;
@@ -54,7 +54,28 @@
   }
 
   select:not([multiple]):hover {
-    border-color: #cbd5e1;
+    border-color: rgb(var(--bg-slate-300));
+  }
+
+  /* Dark theme: native dropdown lists, date pickers and form controls */
+  .dark select option {
+    background-color: rgb(var(--bg-card));
+    color: rgb(var(--text-primary));
+  }
+
+  /* Dark theme: text fields without their own background use the card colour
+     (zero-specificity :where() so any bg-* class still wins). */
+  .dark :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea) {
+    background-color: rgb(var(--surface-white));
+    color: rgb(var(--text-primary));
+  }
+
+  /* Smooth switch between light and dark */
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, fill 200ms ease !important;
   }
 
   /* Tables and stat values line up digit by digit */
@@ -73,7 +94,7 @@
   /* Thin scrollbar — neutral track, neutral thumb */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #737373 #d4d4d4; /* thumb / track (neutral-500 / neutral-300) */
+    scrollbar-color: rgb(var(--bg-gray-500)) rgb(var(--bg-gray-300)); /* thumb / track */
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -82,17 +103,17 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: #d4d4d4; /* neutral-300 */
+    background: rgb(var(--bg-gray-300));
     border-radius: 999px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #737373; /* neutral-500 */
+    background: rgb(var(--bg-gray-500));
     border-radius: 999px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: #525252; /* neutral-600 */
+    background: rgb(var(--bg-gray-600));
   }
 
   /* Hide scrollbar entirely (keeps scroll behaviour) */
@@ -134,17 +155,17 @@
   }
   .lift:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px -2px rgb(79 70 229 / 0.12), 0 2px 6px -1px rgb(0 0 0 / 0.08);
+    box-shadow: 0 8px 20px -6px rgb(31 90 232 / 0.18), 0 2px 6px -1px rgb(16 24 40 / 0.06);
   }
 
-  /* Dark thin scrollbar for the sidebar. */
+  /* Thin scrollbar for the (light) sidebar. */
   .scrollbar-dark {
     scrollbar-width: thin;
-    scrollbar-color: #334155 transparent;
+    scrollbar-color: #D5DCE8 transparent;
   }
   .scrollbar-dark::-webkit-scrollbar { width: 6px; }
-  .scrollbar-dark::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
-  .scrollbar-dark::-webkit-scrollbar-thumb:hover { background: #475569; }
+  .scrollbar-dark::-webkit-scrollbar-thumb { background: #D5DCE8; border-radius: 999px; }
+  .scrollbar-dark::-webkit-scrollbar-thumb:hover { background: #B8C2D4; }
 }
 
 /* Page scrollbar */
@@ -167,4 +188,27 @@ html {
 .recharts-responsive-container {
   min-height: 1px;
   min-width: 1px;
+}
+
+/* ── Dark theme: chart library defaults ───────────────────────────────── */
+.dark .recharts-cartesian-grid line {
+  stroke: rgb(var(--border-default));
+}
+.dark .recharts-cartesian-axis-tick-value,
+.dark .recharts-polar-angle-axis-tick-value,
+.dark .recharts-polar-radius-axis-tick-value {
+  fill: rgb(var(--text-secondary));
+}
+.dark .recharts-polar-grid line,
+.dark .recharts-polar-grid polygon,
+.dark .recharts-polar-grid circle {
+  stroke: rgb(var(--border-default));
+}
+.dark .recharts-default-tooltip {
+  background-color: rgb(var(--bg-card)) !important;
+  border-color: rgb(var(--border-default)) !important;
+  color: rgb(var(--text-primary));
+}
+.dark ::-webkit-scrollbar-corner {
+  background: transparent;
 }

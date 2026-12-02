@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { X, ExternalLink, Play, Brain, Send, Download } from 'lucide-react'
+import { X, ExternalLink, Play, Brain, Send, Download, ArrowUpRight } from 'lucide-react'
 import HookTypeBadge from '../../../components/ui/HookTypeBadge'
 import ConfidenceBadge from '../../../components/ui/ConfidenceBadge'
 import Badge from '../../../components/ui/Badge'
@@ -94,7 +94,9 @@ export default function AdPreviewModal({ ad, open, onClose, onAnalyze, onReview 
                 {/* Tags row */}
                 <div className="flex flex-wrap items-center gap-2">
                   <HookTypeBadge type={ad.hook_type} />
-                  <ConfidenceBadge score={ad.confidence_score} />
+                  {(ad.analysis_status ? ad.analysis_status === 'analyzed' : !!ad.ai_insights) && (
+                    <ConfidenceBadge score={ad.confidence_score} />
+                  )}
                   {ad.offer_type && <Badge color="indigo">{ad.offer_type}</Badge>}
                 </div>
 
@@ -102,8 +104,8 @@ export default function AdPreviewModal({ ad, open, onClose, onAnalyze, onReview 
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                   <MetaItem label="Competitor">
                     <div className="flex items-center gap-1.5">
-                      <Badge color={TIER_COLOR[ad.competitor.tier] ?? 'gray'}>T{ad.competitor.tier}</Badge>
-                      <span className="text-sm text-text-primary">{ad.competitor.name}</span>
+                      <Badge color={TIER_COLOR[ad.competitor?.tier] ?? 'gray'}>T{ad.competitor?.tier}</Badge>
+                      <span className="text-sm text-text-primary">{ad.competitor?.name}</span>
                     </div>
                   </MetaItem>
 
@@ -174,14 +176,19 @@ export default function AdPreviewModal({ ad, open, onClose, onAnalyze, onReview 
 
           {/* Footer */}
           <div className="flex items-center justify-between gap-2 border-t border-border-default px-5 py-3">
-            <Button
-              variant="outline"
-              size="sm"
-              icon={Download}
-              onClick={() => window.open(ad.media_url, '_blank')}
-            >
-              Download
-            </Button>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Download}
+                onClick={() => window.open(ad.media_url, '_blank')}
+              >
+                Download
+              </Button>
+              <Button variant="ghost" size="sm" icon={ArrowUpRight} to={`/ads/${ad.id}`}>
+                View details
+              </Button>
+            </div>
             <div className="flex gap-2">
               <Button
                 variant="outline"
